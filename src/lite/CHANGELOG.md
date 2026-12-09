@@ -4,6 +4,8 @@
 
 ## [未发布]
 
+## [0.1.0-alpha.3] — 2026-12-09
+
 ### Changed
 
 - 架构图扩到四条业务线：新增量潮云（qtcloud）组（量潮云 Lite、工作台、门户）与量潮咨询（qtconsult）组（量潮咨询 Lite、门户），「谁在干活」层补 qtcloud-provider 与 qtconsult-provider（四条线各一个服务端）；图题改为「量潮四条业务线：四层依赖」
