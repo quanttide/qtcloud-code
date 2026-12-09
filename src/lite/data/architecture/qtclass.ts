@@ -10,13 +10,13 @@ const provider: Architecture = {
   diagrams: [
     {
       id: 'provider',
-      title: '量潮课堂与量潮数据：谁调它、它调谁',
-      question: '只靠分层：上面调下面，同层并列，虚线是客户端分区',
+      title: '量潮课堂与量潮数据：四层依赖',
+      question: '只靠分层：产品线同层、上面调下面，虚线是客户端分区',
       columns: [
         { key: 'clients', label: '调用方' },
         { key: 'entry', label: '接入' },
-        { key: 'core', label: '核心服务' },
-        { key: 'deps', label: '它依赖的' },
+        { key: 'core', label: '业务 provider' },
+        { key: 'platform', label: '平台 provider' },
       ],
       groups: [
         {
@@ -106,27 +106,19 @@ const provider: Architecture = {
         {
           id: 'data-provider',
           column: 'core',
-          name: 'qtcloud-provider',
+          name: 'qtdata-provider',
           meta: '/blueprints · /process/jobs',
           style: 'accent',
           detail: '承接 CLI 生成的 Specification / Blueprint，执行 pipeline run',
         },
         {
-          id: 'content',
-          column: 'deps',
-          name: 'OSS 内容与报名',
-          meta: '桶 qtclass-provider',
-          style: 'solid',
-          detail:
-            'content/ 六份 JSON；enrollments/{班}/{sub} 一条报名一个对象。数据侧的蓝图文件不在这个桶里',
-        },
-        {
-          id: 'auth',
-          column: 'deps',
-          name: '身份云（qtcloud-auth）',
-          meta: '经网关 /qtcloud-auth',
+          id: 'platform-auth',
+          column: 'platform',
+          name: 'qtcloud-x-provider',
+          meta: '身份云：qtcloud-auth-provider',
           style: 'dashed',
-          detail: '课堂 provider 与数据 MCP 都回查 /qtcloud-auth/userinfo',
+          detail:
+            '平台侧 provider 家族（qtcloud-<x>-provider）；这两个业务 provider 目前实际依赖的是身份云，经网关 /qtcloud-auth 回查 userinfo',
         },
       ],
     },

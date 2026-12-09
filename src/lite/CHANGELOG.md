@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 四层结构定型：调用方（量潮课堂与量潮数据同层，虚线分区）→ 接入（公共 API 网关）→ 业务 provider（qtclass-provider 与 qtdata-provider 并列）→ 平台 provider（qtcloud-x-provider，目前实际依赖的是身份云 qtcloud-auth-provider）
+- 砍掉 OSS 节点：存储不再进这张图；数据侧 provider 名称按业务口径叫 qtdata-provider
+
 ### Added
 
 - 同一张图加入量潮数据（qtdata）这一组：调用方层用虚线框分成「量潮课堂」与「量潮数据」两个分区，各自列自己的端位（数据侧的解决方案清单 Lite、数据看板 Studio、生成 Blueprint 的 CLI、MCP 连接器）；核心服务层并列 qtclass-provider 与 qtcloud-provider；依赖层是 OSS 内容与报名、身份云

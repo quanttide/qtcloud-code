@@ -7,7 +7,7 @@ describe('架构图契约（分层 + 分区）', () => {
   it('只有一张图，四层，层序即依赖方向', () => {
     expect(target.diagrams.map((diagram) => diagram.id)).toEqual(['provider'])
     const diagram = target.diagrams[0]
-    expect(diagram.columns.map((column) => column.key)).toEqual(['clients', 'entry', 'core', 'deps'])
+    expect(diagram.columns.map((column) => column.key)).toEqual(['clients', 'entry', 'core', 'platform'])
   })
 
   it('客户端按产品线分成两组，组的成员都在调用方层', () => {
@@ -38,9 +38,15 @@ describe('架构图契约（分层 + 分区）', () => {
     }
   })
 
-  it('两条产品线各有自己的 provider', () => {
+  it('业务 provider 一层两个，平台 provider 在更底层', () => {
     const diagram = target.diagrams[0]
-    const cores = nodesIn(diagram, 'core').map((node) => node.id)
-    expect(cores).toEqual(['class-provider', 'data-provider'])
+    expect(nodesIn(diagram, 'core').map((node) => node.id)).toEqual(['class-provider', 'data-provider'])
+    expect(nodesIn(diagram, 'platform').map((node) => node.id)).toEqual(['platform-auth'])
+  })
+
+  it('不画存储：OSS 这类依赖已从图中去掉', () => {
+    const diagram = target.diagrams[0]
+    const names = diagram.nodes.map((node) => node.name).join(' ')
+    expect(names).not.toContain('OSS')
   })
 })
