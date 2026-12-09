@@ -1,0 +1,177 @@
+:root {
+  --ink: #1f2328;
+  --ink-soft: #59636e;
+  --line: #d8dee4;
+  --bg: #f6f8fa;
+  --card: #ffffff;
+  --accent: #0969da;
+  --amber: #9a6700;
+  --green: #1a7f37;
+  font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+.page {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+}
+
+.masthead {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.masthead h1 {
+  font-size: 1.35rem;
+  margin: 0 0 0.4rem;
+}
+
+.lede {
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.75;
+  font-size: 0.92rem;
+}
+
+.meta {
+  margin-top: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+section {
+  margin-top: 2rem;
+}
+
+section h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.3rem;
+}
+
+.sectionNote {
+  margin: 0 0 0.75rem;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.cards {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.8rem 0.9rem;
+}
+
+.cardName {
+  margin: 0 0 0.3rem;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.cardText {
+  margin: 0;
+  line-height: 1.7;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  font-size: 0.72rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.02rem 0.45rem;
+  color: var(--amber);
+}
+
+.ruleHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.ruleId {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.thresholds {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.needs {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.need {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 0.35rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.need h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+}
+
+.need p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+
+.need p + p {
+  margin-top: 0.2rem;
+}
+
+.langRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.lang {
+  font-size: 0.82rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  background: var(--card);
+}
+
+.langName {
+  font-weight: 600;
+}
+
+.langParser {
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  margin-left: 0.35rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
