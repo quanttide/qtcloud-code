@@ -1,0 +1,107 @@
+import type { Architecture } from '../../src/models/architecture'
+
+// 事实来源：qtclass 仓 src/*/README.md、.github/workflows/deploy-*.yml、
+// manifests/terraform/{fc,oss,studio}.tf（守卫见 tests/architecture-source.test.ts）
+const qtclass: Architecture = {
+  system: 'qtclass',
+  title: '量潮课堂',
+  asOf: '2026-12-09',
+  summary:
+    '四个端位对外，一个数据面统一供数据；内容真相源在 OSS，改内容不发版。身份只有 qtcloud-auth 一个上游。',
+  nodes: [
+    {
+      id: 'site',
+      layer: 'access',
+      name: '课程展示站（Site）',
+      role: '招生门面：课堂介绍、三个班的招生卡与班级详情、基地模式',
+      tech: 'React + Vite 静态站',
+      endpoint: 'class.quanttide.com',
+      reads: '仓内 data/*.md 静态副本',
+      deploy: 'site/* tag → 桶 qtclass-site → CDN class.quanttide.com',
+    },
+    {
+      id: 'lite',
+      layer: 'access',
+      name: '学员任务端（Lite）',
+      role: '学员在做不在看：课堂 / 实践 / 我的三页签，按两把尺筛任务书',
+      tech: 'React + Vite 静态站，微信式外壳',
+      endpoint: 'lite.class.quanttide.com',
+      reads: 'provider 的 GET /content（构建注入 API 基地址），登录走 qtcloud-auth',
+      deploy: 'lite/* tag → 桶 qtclass-lite → CDN lite.class.quanttide.com',
+    },
+    {
+      id: 'studio',
+      layer: 'access',
+      name: '运营看板（Studio）',
+      role: '教练与运营侧看板',
+      tech: 'Flutter Web',
+      endpoint: 'studio.class.quanttide.com',
+      reads: 'assets/course_list.json，与 provider 的 /courses 同源',
+      deploy: 'studio/* tag → 桶 qtclass-studio → CDN studio.class.quanttide.com',
+    },
+    {
+      id: 'cli',
+      layer: 'access',
+      name: '命令行（CLI）',
+      role: '内置 agent skills 管理，装到目标仓 .agents/skills/',
+      tech: 'Rust 二进制，skills 编译期嵌入',
+      reads: '无网络依赖',
+      deploy: 'cli/* tag → 构件发布',
+    },
+    {
+      id: 'gateway',
+      layer: 'data',
+      name: '系统级 API 网关',
+      role: '把 /qtclass 前缀转发到数据面',
+      tech: 'api.quanttide.com 网关',
+      endpoint: 'api.quanttide.com/qtclass',
+    },
+    {
+      id: 'provider',
+      layer: 'data',
+      name: '数据面（Provider）',
+      role: '为 Site / Lite / Studio 统一下发课程、班级、课时、任务与示例；转发身份',
+      tech: 'Go，FC 3.0 容器（custom-container :8080）',
+      endpoint: '/content（等 5 个接口）',
+      detail: '/courses、/cohorts、/content、/me、/healthz',
+      reads: 'OSS 桶 qtclass-provider 的 content/ 前缀（六份 JSON）',
+      deploy: 'provider/* tag → 镜像 ACR → FC 函数',
+    },
+    {
+      id: 'content',
+      layer: 'data',
+      name: '内容与报名字典（OSS）',
+      role: '内容真相源 + 唯一写入面（一条报名一个对象 enrollments/{班}/{sub}）',
+      tech: 'OSS 桶 qtclass-provider',
+      reads: '课时正文源自教程仓；六份内容 JSON：courses / cohorts / examples / lessons / tasks / lite-courses',
+    },
+    {
+      id: 'auth',
+      layer: 'support',
+      name: '身份（qtcloud-auth）',
+      role: '账号与登录；provider 的 /me 带 Bearer token 转发 userinfo',
+      tech: '量潮账号系统，与身份云 Lite 同一账号',
+      endpoint: 'qtcloud-auth',
+    },
+    {
+      id: 'tutorial',
+      layer: 'support',
+      name: '内容正本（教程仓）',
+      role: '课时正文与招生公告的原文出处，端位只搬不编',
+      tech: '教程仓 md',
+    },
+  ],
+  edges: [
+    { from: 'site', to: 'content', label: '静态副本' },
+    { from: 'lite', to: 'gateway', label: 'GET /content' },
+    { from: 'lite', to: 'auth', label: '登录' },
+    { from: 'studio', to: 'gateway', label: '/courses' },
+    { from: 'gateway', to: 'provider', label: '转发' },
+    { from: 'provider', to: 'content', label: '读写' },
+    { from: 'provider', to: 'auth', label: '/me 转发' },
+    { from: 'tutorial', to: 'content', label: '正文入桶' },
+  ],
+  outOfScope: ['课程云（qtcloud-course）', '学习云', '题库 / 众包平台'],
+}
+
+export default qtclass

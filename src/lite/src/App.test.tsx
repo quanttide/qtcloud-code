@@ -24,4 +24,15 @@ describe('编程云展示页', () => {
     expect(container.querySelectorAll('button').length).toBe(0)
     expect(container.querySelectorAll('a').length).toBe(0)
   })
+
+  it('系统构成节在页面上，含分层与调用关系', () => {
+    const { container } = render(<App />)
+    expect(screen.getByRole('heading', { name: /系统构成/ })).toBeTruthy()
+    const text = container.textContent ?? ''
+    expect(text).toContain('访问面')
+    expect(text).toContain('数据面')
+    expect(text).toContain('lite.class.quanttide.com')
+    expect(text).toContain('谁调谁')
+    expect(text).toContain('明确不在依赖范围')
+  })
 })
