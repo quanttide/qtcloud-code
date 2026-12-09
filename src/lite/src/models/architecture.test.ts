@@ -10,10 +10,15 @@ describe('架构图契约（分层 + 分区）', () => {
     expect(diagram.columns.map((column) => column.key)).toEqual(['clients', 'entry', 'core', 'platform'])
   })
 
-  it('客户端按产品线分成两组，组的成员都在调用方层', () => {
+  it('客户端按产品线分成四组，组的成员都在调用方层', () => {
     const diagram = target.diagrams[0]
     const groups = diagram.groups ?? []
-    expect(groups.map((group) => group.id)).toEqual(['group-qtclass', 'group-qtdata'])
+    expect(groups.map((group) => group.id)).toEqual([
+      'group-qtclass',
+      'group-qtdata',
+      'group-qtcloud',
+      'group-qtconsult',
+    ])
     for (const group of groups) {
       expect(group.members.length).toBeGreaterThan(0)
       for (const id of group.members) {
@@ -38,9 +43,14 @@ describe('架构图契约（分层 + 分区）', () => {
     }
   })
 
-  it('业务 provider 一层两个，平台 provider 在更底层', () => {
+  it('业务 provider 四个（四条线各一），平台 provider 在更底层', () => {
     const diagram = target.diagrams[0]
-    expect(nodesIn(diagram, 'core').map((node) => node.id)).toEqual(['class-provider', 'data-provider'])
+    expect(nodesIn(diagram, 'core').map((node) => node.id)).toEqual([
+      'class-provider',
+      'data-provider',
+      'cloud-provider',
+      'consult-provider',
+    ])
     expect(nodesIn(diagram, 'platform').map((node) => node.id)).toEqual(['platform-auth'])
   })
 

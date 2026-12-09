@@ -14,23 +14,31 @@ describe('编程云 Lite（分层 + 客户端分区，不画线）', () => {
     expect(container.querySelectorAll('svg path').length).toBe(0)
   })
 
-  it('客户端按产品线分区：两个虚线框，组名都在', () => {
+  it('客户端按产品线分区：四个虚线框，组名都在', () => {
     const { container } = render(<App />)
-    expect(container.querySelectorAll('.groupBox').length).toBe(2)
+    expect(container.querySelectorAll('.groupBox').length).toBe(4)
     const labels = Array.from(container.querySelectorAll('.groupLabel')).map((node) => node.textContent)
-    expect(labels).toEqual(['量潮课堂（qtclass）', '量潮数据（qtdata）'])
+    expect(labels).toEqual([
+      '量潮课堂（qtclass）',
+      '量潮数据（qtdata）',
+      '量潮云（qtcloud）',
+      '量潮咨询（qtconsult）',
+    ])
   })
 
-  it('两个产品线组同层左右并列，不上下堆叠', () => {
+  it('四个产品线组排成两列网格：每行两组、同排同高，不堆成竖列', () => {
     const { container } = render(<App />)
     const boxes = Array.from(container.querySelectorAll('.groupBox'))
     const place = boxes.map((box) => ({
       x: Number(box.getAttribute('x')),
       y: Number(box.getAttribute('y')),
     }))
-    expect(place).toHaveLength(2)
-    expect(place[0].y, '两组应在同一行').toBe(place[1].y)
-    expect(place[0].x, '两组应左右错开').not.toBe(place[1].x)
+    expect(place).toHaveLength(4)
+    expect(new Set(place.map((p) => p.x)).size, '两列').toBe(2)
+    expect(new Set(place.map((p) => p.y)).size, '两行').toBe(2)
+    for (const y of new Set(place.map((p) => p.y))) {
+      expect(place.filter((p) => p.y === y), `行 y=${y} 应有两组`).toHaveLength(2)
+    }
   })
 
   it('层名都在，顺序与数据一致', () => {

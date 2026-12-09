@@ -7,12 +7,12 @@ import type { Architecture } from '../../src/models/architecture'
 // 每个节点一句通俗解释；域名与接口路径等技术标识只进悬停（meta）。
 const provider: Architecture = {
   system: 'provider',
-  title: '量潮课堂与量潮数据',
+  title: '量潮四条业务线',
   asOf: '2026-12-09',
   diagrams: [
     {
       id: 'provider',
-      title: '量潮课堂与量潮数据：四层依赖',
+      title: '量潮四条业务线：四层依赖',
       question: '只靠分层：产品线同层、上面调下面，虚线是客户端分区',
       columns: [
         { key: 'clients', label: '谁在用' },
@@ -30,6 +30,16 @@ const provider: Architecture = {
           id: 'group-qtdata',
           label: '量潮数据（qtdata）',
           members: ['data-lite', 'data-studio', 'data-cli', 'data-mcp'],
+        },
+        {
+          id: 'group-qtcloud',
+          label: '量潮云（qtcloud）',
+          members: ['cloud-lite', 'cloud-studio', 'cloud-site'],
+        },
+        {
+          id: 'group-qtconsult',
+          label: '量潮咨询（qtconsult）',
+          members: ['consult-lite', 'consult-site'],
         },
       ],
       nodes: [
@@ -90,6 +100,46 @@ const provider: Architecture = {
           style: 'solid',
         },
         {
+          id: 'cloud-lite',
+          column: 'clients',
+          name: '量潮云 Lite（qtcloud-lite）',
+          detail: '各云 Lite 的入口目录',
+          meta: 'lite.cloud.quanttide.com',
+          style: 'solid',
+        },
+        {
+          id: 'cloud-studio',
+          column: 'clients',
+          name: '量潮云工作台（Studio）',
+          detail: '点开各云后台的入口列表',
+          meta: 'studio.cloud.quanttide.com',
+          style: 'solid',
+        },
+        {
+          id: 'cloud-site',
+          column: 'clients',
+          name: '量潮云门户（Site）',
+          detail: '量潮云的门户站',
+          meta: 'cloud.quanttide.com',
+          style: 'solid',
+        },
+        {
+          id: 'consult-lite',
+          column: 'clients',
+          name: '量潮咨询 Lite（qtconsult-lite）',
+          detail: '解决方案清单与详情',
+          meta: 'lite.consult.quanttide.com',
+          style: 'solid',
+        },
+        {
+          id: 'consult-site',
+          column: 'clients',
+          name: '量潮咨询门户（Site）',
+          detail: '量潮咨询的门面站',
+          meta: 'consult.quanttide.com',
+          style: 'solid',
+        },
+        {
           id: 'gateway',
           column: 'entry',
           name: '公共 API 网关',
@@ -111,6 +161,22 @@ const provider: Architecture = {
           name: '量潮数据服务端（qtdata-provider）',
           detail: '接收方案蓝图并执行数据流水线',
           meta: '/blueprints · /process/jobs',
+          style: 'accent',
+        },
+        {
+          id: 'cloud-provider',
+          column: 'core',
+          name: '量潮云服务端（qtcloud-provider）',
+          detail: '门户的数据通道，目前只有健康检查',
+          meta: '/healthz',
+          style: 'accent',
+        },
+        {
+          id: 'consult-provider',
+          column: 'core',
+          name: '量潮咨询服务端（qtconsult-provider）',
+          detail: '咨询看板的工作区、项目与任务卡',
+          meta: '/workspaces · /projects · /cards',
           style: 'accent',
         },
         {

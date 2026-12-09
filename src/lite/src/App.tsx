@@ -43,13 +43,22 @@ const PAD = 16
 /** 同层里两个分组框之间的水平间距 */
 const BLOCK_GAP = 32
 
-/** 两组已左右并排：宽屏每组每行三个，窄屏每组每行一个（并排后再折行字会太小） */
+/** 分组框每行最多几个：四组排两列网格——保持并列，不读成层级 */
+const BLOCKS_PER_ROW = 2
+
+/** 组内每行节点数按窗口分档：窄屏一个、中屏两个、宽屏四个（每组一行） */
+function perRowFor(viewport: number): number {
+  if (viewport < 760) return 1
+  if (viewport < 1600) return 2
+  return 4
+}
+
 function usePerRow(): number {
   const [perRow, setPerRow] = useState(() =>
-    typeof window === 'undefined' ? 3 : window.innerWidth < 680 ? 1 : 3,
+    typeof window === 'undefined' ? 4 : perRowFor(window.innerWidth),
   )
   useEffect(() => {
-    const onResize = () => setPerRow(window.innerWidth < 680 ? 1 : 3)
+    const onResize = () => setPerRow(perRowFor(window.innerWidth))
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
@@ -64,6 +73,19 @@ function rowsOf(nodes: Node[], perRow: number): Node[][] {
     rows.push(nodes.slice(index, index + perRow))
   }
   return rows
+}
+
+/** 分组框按每行 BLOCKS_PER_ROW 个折行 */
+function blockRows(blocks: Block[]): Block[][] {
+  const rows: Block[][] = []
+  for (let index = 0; index < blocks.length; index += BLOCKS_PER_ROW) {
+    rows.push(blocks.slice(index, index + BLOCKS_PER_ROW))
+  }
+  return rows
+}
+
+function rowWidth(row: Block[]): number {
+  return row.reduce((sum, block) => sum + blockWidth(block), 0) + (row.length - 1) * BLOCK_GAP
 }
 
 function blocksOf(diagram: Diagram, columnKey: string, perRow: number): Block[] {
@@ -103,31 +125,31 @@ function DiagramFigure({ diagram, perRow }: { diagram: Diagram; perRow: number }
   const bands = diagram.columns.filter((column) => nodesIn(diagram, column.key).length > 0)
   const bandBlocks = bands.map((band) => ({ band, blocks: blocksOf(diagram, band.key, perRow) }))
 
-  // 同层的分组框横向并排：层内是并列关系，上下堆叠会读成层级
-  const bandWidths = bandBlocks.map(({ blocks }) =>
-    blocks.reduce((sum, block) => sum + blockWidth(block), 0) + (blocks.length - 1) * BLOCK_GAP,
-  )
-  const width = Math.max(...bandWidths) + PAD * 2
+  // 分组框排两列网格：层内是并列关系，堆成一竖列会读成层级
+  const width =
+    Math.max(...bandBlocks.flatMap(({ blocks }) => blockRows(blocks).map(rowWidth))) + PAD * 2
 
   let cursorY = TITLE_H + 6
   const bandLabelY = new Map<string, number>()
   const blockTops = new Map<string, number[]>()
   const blockLefts = new Map<string, number[]>()
 
-  bandBlocks.forEach(({ band, blocks }, bandIndex) => {
+  bandBlocks.forEach(({ band, blocks }) => {
     bandLabelY.set(band.key, cursorY + 14)
     cursorY += BAND_LABEL_H
-    let x = (width - bandWidths[bandIndex]) / 2
     const tops: number[] = []
     const lefts: number[] = []
-    for (const block of blocks) {
-      lefts.push(x)
-      tops.push(cursorY)
-      x += blockWidth(block) + BLOCK_GAP
+    for (const row of blockRows(blocks)) {
+      let x = (width - rowWidth(row)) / 2
+      for (const block of row) {
+        lefts.push(x)
+        tops.push(cursorY)
+        x += blockWidth(block) + BLOCK_GAP
+      }
+      cursorY += Math.max(...row.map(blockHeight)) + 12
     }
     blockTops.set(band.key, tops)
     blockLefts.set(band.key, lefts)
-    cursorY += Math.max(...blocks.map(blockHeight)) + 12
     cursorY += BAND_GAP - 12
   })
   const height = cursorY - BAND_GAP + PAD
