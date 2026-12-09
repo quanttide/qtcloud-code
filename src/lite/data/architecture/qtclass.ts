@@ -10,16 +10,6 @@ const qtclass: Architecture = {
     '四个端位对外，一个数据面统一供数据；内容真相源在 OSS，改内容不发版。身份只有 qtcloud-auth 一个上游。',
   nodes: [
     {
-      id: 'site',
-      layer: 'access',
-      name: '课程展示站（Site）',
-      role: '招生门面：课堂介绍、三个班的招生卡与班级详情、基地模式',
-      tech: 'React + Vite 静态站',
-      endpoint: 'class.quanttide.com',
-      reads: '仓内 data/*.md 静态副本',
-      deploy: 'site/* tag → 桶 qtclass-site → CDN class.quanttide.com',
-    },
-    {
       id: 'lite',
       layer: 'access',
       name: '学员任务端（Lite）',
@@ -38,6 +28,16 @@ const qtclass: Architecture = {
       endpoint: 'studio.class.quanttide.com',
       reads: 'assets/course_list.json，与 provider 的 /courses 同源',
       deploy: 'studio/* tag → 桶 qtclass-studio → CDN studio.class.quanttide.com',
+    },
+    {
+      id: 'site',
+      layer: 'access',
+      name: '课程展示站（Site）',
+      role: '招生门面：课堂介绍、三个班的招生卡与班级详情、基地模式',
+      tech: 'React + Vite 静态站',
+      endpoint: 'class.quanttide.com',
+      reads: '仓内 data/*.md 静态副本',
+      deploy: 'site/* tag → 桶 qtclass-site → CDN class.quanttide.com',
     },
     {
       id: 'cli',

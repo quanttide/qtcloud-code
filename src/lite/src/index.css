@@ -5,8 +5,6 @@
   --bg: #f6f8fa;
   --card: #ffffff;
   --accent: #0969da;
-  --amber: #9a6700;
-  --green: #1a7f37;
   font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -16,195 +14,36 @@
   box-sizing: border-box;
 }
 
-body {
+html,
+body,
+#root {
   margin: 0;
+  min-height: 100%;
   background: var(--bg);
 }
 
+/* 这一页只有一张图：容器不留标题与页脚的位置 */
 .page {
-  max-width: 44rem;
-  margin: 0 auto;
-  padding: 1.25rem 1rem 3rem;
+  padding: 0.5rem;
 }
 
-.masthead {
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.masthead h1 {
-  font-size: 1.35rem;
-  margin: 0 0 0.4rem;
-}
-
-.lede {
-  margin: 0;
-  color: var(--ink-soft);
-  line-height: 1.75;
-  font-size: 0.92rem;
-}
-
-.meta {
-  margin-top: 0.5rem;
-  font-size: 0.78rem;
-  color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
-}
-
-section {
-  margin-top: 2rem;
-}
-
-section h2 {
-  font-size: 1.05rem;
-  margin: 0 0 0.3rem;
-}
-
-.sectionNote {
-  margin: 0 0 0.75rem;
-  color: var(--ink-soft);
-  font-size: 0.82rem;
-  line-height: 1.6;
-}
-
-.cards {
-  display: grid;
-  gap: 0.7rem;
-}
-
-.card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 0.6rem;
-  padding: 0.8rem 0.9rem;
-}
-
-.cardName {
-  margin: 0 0 0.3rem;
-  font-size: 0.94rem;
-  font-weight: 600;
-}
-
-.cardText {
-  margin: 0;
-  line-height: 1.7;
-  font-size: 0.88rem;
-  color: var(--ink-soft);
-}
-
-.tag {
-  display: inline-block;
-  margin-left: 0.4rem;
-  font-size: 0.72rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 0.02rem 0.45rem;
-  color: var(--amber);
-}
-
-.ruleHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.6rem;
-}
-
-.ruleId {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.thresholds {
-  font-size: 0.75rem;
-  color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.needs {
-  display: grid;
-  gap: 0.7rem;
-}
-
-.need {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-  border-radius: 0.35rem;
-  padding: 0.7rem 0.9rem;
-}
-
-.need h3 {
-  margin: 0 0 0.25rem;
-  font-size: 0.9rem;
-}
-
-.need p {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.65;
-  color: var(--ink-soft);
-}
-
-.need p + p {
-  margin-top: 0.2rem;
-}
-
-.langRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.lang {
-  font-size: 0.82rem;
-  border: 1px solid var(--line);
-  border-radius: 0.35rem;
-  padding: 0.25rem 0.55rem;
-  background: var(--card);
-}
-
-.langName {
-  font-weight: 600;
-}
-
-.langParser {
-  color: var(--ink-soft);
-  font-size: 0.75rem;
-  margin-left: 0.35rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-/* 系统构成图：三层各一种描边，与能力卡区分 */
 .canvas {
-  margin: 0 0 1rem;
+  margin: 0;
 }
 
 .canvasScroll {
   overflow-x: auto;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 0.6rem;
-  background: var(--card);
-  padding: 0.5rem;
+  padding: 0.35rem;
 }
 
 .canvas svg {
   display: block;
-  min-width: 46rem;
+  width: 100%;
+  min-width: 44rem;
   height: auto;
-}
-
-.canvas figcaption {
-  margin-top: 0.4rem;
-  font-size: 0.78rem;
-  line-height: 1.6;
-  color: var(--ink-soft);
-}
-
-.scrollHint {
-  margin-left: 0.35rem;
-  color: var(--accent);
 }
 
 .node {
@@ -230,23 +69,15 @@ section h2 {
 }
 
 .nodeName {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 650;
   fill: var(--ink);
 }
 
-.nodeName--system {
-  font-size: 15px;
-}
-
 .nodeMeta {
-  font-size: 12px;
-  fill: var(--ink-soft);
-}
-
-.nodeMeta--system {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
+  fill: var(--ink-soft);
 }
 
 .colHead {
@@ -264,60 +95,4 @@ section h2 {
 
 .edgeHead {
   fill: var(--accent);
-}
-
-.sysNotes {
-  display: grid;
-  gap: 0.6rem;
-}
-
-.sysNote {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  padding: 0.7rem 0.85rem;
-}
-
-.sysNoteHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.sysNoteName {
-  margin: 0;
-  font-size: 0.92rem;
-}
-
-.sysNoteTag {
-  font-size: 0.72rem;
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  padding: 0.02rem 0.45rem;
-  white-space: nowrap;
-}
-
-.sysNoteRole {
-  margin: 0.3rem 0 0;
-  font-size: 0.86rem;
-  line-height: 1.65;
-}
-
-.sysNoteList {
-  margin: 0.35rem 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 0.2rem;
-  font-size: 0.8rem;
-  line-height: 1.6;
-  color: var(--ink-soft);
-}
-
-.sysNoteScope {
-  margin: 0.2rem 0 0;
-  font-size: 0.8rem;
-  color: var(--ink-soft);
 }

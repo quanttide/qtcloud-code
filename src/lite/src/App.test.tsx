@@ -1,38 +1,25 @@
-import { render, screen } from '@testing-library/react'
+import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import App from './App'
+import { architecture } from './models/architecture'
 
-describe('编程云展示页', () => {
-  it('四节都在', () => {
-    render(<App />)
-    for (const heading of ['能力', '检测规则', '支持语言', '它替谁解决什么']) {
-      expect(screen.getByRole('heading', { name: heading })).toBeTruthy()
-    }
-  })
-
-  it('打开即见内容：定位、规则与语言', () => {
+describe('编程云 Lite（只有一张图）', () => {
+  it('页面上有一张可访问的构成图，节点数与数据一致', () => {
     const { container } = render(<App />)
-    const text = container.textContent ?? ''
-    expect(text).toContain('多语言代码静态分析与质量检测 CLI')
-    expect(text).toContain('long-function')
-    expect(text).toContain('tree-sitter-rust')
-    expect(text).toContain('三级阈值 MUST/SHOULD/MAY，不依赖主观判断')
+    expect(container.querySelectorAll('svg[role="img"]').length).toBe(1)
+    const nodes = architecture('qtclass')!.nodes.length
+    expect(container.querySelectorAll('.node').length).toBe(nodes)
+    expect(container.querySelectorAll('.edge').length).toBe(architecture('qtclass')!.edges.length)
   })
 
-  it('只读镜像：零按钮、零链接', () => {
+  it('除图之外没有别的文字：零标题、零段落、零列表', () => {
+    const { container } = render(<App />)
+    expect(container.querySelectorAll('h1, h2, h3, p, ul, ol, footer, header').length).toBe(0)
+  })
+
+  it('只读：零按钮、零链接', () => {
     const { container } = render(<App />)
     expect(container.querySelectorAll('button').length).toBe(0)
     expect(container.querySelectorAll('a').length).toBe(0)
-  })
-
-  it('系统构成节在页面上，含分层与调用关系', () => {
-    const { container } = render(<App />)
-    expect(screen.getByRole('heading', { name: /系统构成/ })).toBeTruthy()
-    const text = container.textContent ?? ''
-    expect(text).toContain('访问面')
-    expect(text).toContain('数据面')
-    expect(text).toContain('lite.class.quanttide.com')
-    expect(text).toContain('谁调谁')
-    expect(text).toContain('明确不在依赖范围')
   })
 })
