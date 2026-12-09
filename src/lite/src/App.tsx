@@ -63,6 +63,15 @@ function DiagramFigure({ diagram }: { diagram: Diagram }) {
   })
   const at = new Map(placed.map((item) => [item.node.id, item]))
 
+  // 同一对行之间的多条边横向错开，上下两条才不会叠成一条
+  const pairCount = new Map<string, number>()
+  const offsetOf = (fromY: number, toY: number) => {
+    const key = `${Math.min(fromY, toY)}-${Math.max(fromY, toY)}`
+    const index = pairCount.get(key) ?? 0
+    pairCount.set(key, index + 1)
+    return index === 0 ? 0 : (index % 2 === 1 ? 1 : -1) * 26 * Math.ceil(index / 2)
+  }
+
   const markerId = `arrow-${diagram.id}`
 
   return (
@@ -106,15 +115,24 @@ function DiagramFigure({ diagram }: { diagram: Diagram }) {
             const dy = toCy - fromCy
 
             // 上下为主就用上下锚点，左右为主就用左右锚点
-            const vertical = Math.abs(dy) >= Math.abs(dx)
-            const startX = vertical ? fromCx : dx > 0 ? from.x + W : from.x
-            const startY = vertical ? (dy > 0 ? from.y + H : from.y) : fromCy
-            const endX = vertical ? toCx : dx > 0 ? to.x : to.x + W
-            const endY = vertical ? (dy > 0 ? to.y : to.y + H) : toCy
+            const vertical = Math.abs(dy) >= Math.abs(dx) && dy > 0
+            const upward = dy < 0
+            const shift = vertical ? offsetOf(from.y, to.y) : 0
+            const startX = upward
+              ? from.x + W
+              : (vertical ? fromCx : dx > 0 ? from.x + W : from.x) + shift
+            const startY = upward ? fromCy : vertical ? from.y + H : fromCy
+            const endX = upward
+              ? to.x + W
+              : (vertical ? toCx : dx > 0 ? to.x : to.x + W) + shift
+            const endY = upward ? toCy : vertical ? to.y : toCy
 
-            const curve = vertical
-              ? `M ${startX} ${startY} C ${startX} ${(startY + endY) / 2}, ${endX} ${(startY + endY) / 2}, ${endX} ${endY}`
-              : `M ${startX} ${startY} C ${(startX + endX) / 2} ${startY}, ${(startX + endX) / 2} ${endY}, ${endX} ${endY}`
+            const bulge = 52
+            const curve = upward
+              ? `M ${startX} ${startY} C ${startX + bulge} ${startY}, ${endX + bulge} ${endY}, ${endX} ${endY}`
+              : vertical
+                ? `M ${startX} ${startY} C ${startX} ${(startY + endY) / 2}, ${endX} ${(startY + endY) / 2}, ${endX} ${endY}`
+                : `M ${startX} ${startY} C ${(startX + endX) / 2} ${startY}, ${(startX + endX) / 2} ${endY}, ${endX} ${endY}`
 
             return <path key={`${edge.from}-${edge.to}`} className="edge" markerEnd={`url(#${markerId})`} d={curve} />
           })}

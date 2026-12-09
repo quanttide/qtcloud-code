@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- 按源码修正应用架构：身份云经网关（`/qtcloud-auth` 前缀，客户端登录与 provider 回查 `/qtcloud-auth/userinfo` 同走这条）；删除「内容正本（教程仓）」节点——它产出文件、不是运行时服务，不属于系统架构；服务层改为 Provider 与身份云并列
+
 ### Changed
 
 - 应用架构按运行链重排：Site 作为纯静态站单列最上层（不进运行链）；Lite / Studio / CLI 三个客户端端位并列；三者共用同一个公共 API 网关，网关转 provider，provider 读写 OSS 内容与报名；身份与教程仓移到最下层外部依赖
