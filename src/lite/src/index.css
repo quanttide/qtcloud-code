@@ -43,9 +43,8 @@ body,
   display: block;
   width: 100%;
   height: auto;
-  /* 手机上「谁在干活」层四个服务端也要排一行（并列不折行），
-     整图不够宽时横向滚动看，不把并列压成竖列 */
-  min-width: 680px;
+  /* 最小宽度由图的实际宽度给（App.tsx 的 minWidth）：
+     窄屏不缩小字号，改横向滚动——并列永远一行排开 */
 }
 
 .node {

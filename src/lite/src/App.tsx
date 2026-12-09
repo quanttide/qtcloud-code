@@ -44,12 +44,10 @@ const PAD = 16
 const BLOCK_GAP = 32
 
 /** 分组框每行最多几个：四组排两列网格——保持并列，不读成层级 */
-const BLOCKS_PER_ROW = 2
-
 /** 组内每行节点数按窗口分档：窄屏一个、中屏两个、宽屏四个（每组一行） */
 function perRowFor(viewport: number): number {
   if (viewport < 760) return 1
-  if (viewport < 1600) return 2
+  if (viewport < 2400) return 2
   return 4
 }
 
@@ -75,13 +73,9 @@ function rowsOf(nodes: Node[], perRow: number): Node[][] {
   return rows
 }
 
-/** 分组框按每行 BLOCKS_PER_ROW 个折行 */
+/** 分组框恒排一行：四条业务线是左右关系，折行会读成上下 */
 function blockRows(blocks: Block[]): Block[][] {
-  const rows: Block[][] = []
-  for (let index = 0; index < blocks.length; index += BLOCKS_PER_ROW) {
-    rows.push(blocks.slice(index, index + BLOCKS_PER_ROW))
-  }
-  return rows
+  return [blocks]
 }
 
 function rowWidth(row: Block[]): number {
@@ -159,7 +153,12 @@ function DiagramFigure({ diagram, perRow }: { diagram: Diagram; perRow: number }
   return (
     <figure className="canvas">
       <div className="canvasScroll">
-        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${diagram.title}：${diagram.question}`}>
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label={`${diagram.title}：${diagram.question}`}
+          style={{ minWidth: width }}
+        >
           <text className="diagramTitle" x={PAD} y={22}>
             {diagram.title}
           </text>
