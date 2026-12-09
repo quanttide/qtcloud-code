@@ -21,6 +21,18 @@ describe('编程云 Lite（分层 + 客户端分区，不画线）', () => {
     expect(labels).toEqual(['量潮课堂（qtclass）', '量潮数据（qtdata）'])
   })
 
+  it('两个产品线组同层左右并列，不上下堆叠', () => {
+    const { container } = render(<App />)
+    const boxes = Array.from(container.querySelectorAll('.groupBox'))
+    const place = boxes.map((box) => ({
+      x: Number(box.getAttribute('x')),
+      y: Number(box.getAttribute('y')),
+    }))
+    expect(place).toHaveLength(2)
+    expect(place[0].y, '两组应在同一行').toBe(place[1].y)
+    expect(place[0].x, '两组应左右错开').not.toBe(place[1].x)
+  })
+
   it('层名都在，顺序与数据一致', () => {
     const { container } = render(<App />)
     const labels = Array.from(container.querySelectorAll('.bandLabel')).map((node) => node.textContent)

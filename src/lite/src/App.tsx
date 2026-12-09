@@ -40,14 +40,16 @@ const BAND_LABEL_H = 24
 const BAND_GAP = 42
 const TITLE_H = 34
 const PAD = 16
+/** 同层里两个分组框之间的水平间距 */
+const BLOCK_GAP = 32
 
-/** 窄屏每行两个、宽屏每行三个 */
+/** 两组已左右并排：宽屏每组每行三个，窄屏每组每行一个（并排后再折行字会太小） */
 function usePerRow(): number {
   const [perRow, setPerRow] = useState(() =>
-    typeof window === 'undefined' ? 3 : window.innerWidth < 680 ? 2 : 3,
+    typeof window === 'undefined' ? 3 : window.innerWidth < 680 ? 1 : 3,
   )
   useEffect(() => {
-    const onResize = () => setPerRow(window.innerWidth < 680 ? 2 : 3)
+    const onResize = () => setPerRow(window.innerWidth < 680 ? 1 : 3)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
@@ -101,24 +103,33 @@ function DiagramFigure({ diagram, perRow }: { diagram: Diagram; perRow: number }
   const bands = diagram.columns.filter((column) => nodesIn(diagram, column.key).length > 0)
   const bandBlocks = bands.map((band) => ({ band, blocks: blocksOf(diagram, band.key, perRow) }))
 
-  const width =
-    Math.max(...bandBlocks.flatMap(({ blocks }) => blocks.map((block) => blockWidth(block)))) + PAD * 2
+  // 同层的分组框横向并排：层内是并列关系，上下堆叠会读成层级
+  const bandWidths = bandBlocks.map(({ blocks }) =>
+    blocks.reduce((sum, block) => sum + blockWidth(block), 0) + (blocks.length - 1) * BLOCK_GAP,
+  )
+  const width = Math.max(...bandWidths) + PAD * 2
 
   let cursorY = TITLE_H + 6
   const bandLabelY = new Map<string, number>()
   const blockTops = new Map<string, number[]>()
+  const blockLefts = new Map<string, number[]>()
 
-  for (const { band, blocks } of bandBlocks) {
+  bandBlocks.forEach(({ band, blocks }, bandIndex) => {
     bandLabelY.set(band.key, cursorY + 14)
     cursorY += BAND_LABEL_H
+    let x = (width - bandWidths[bandIndex]) / 2
     const tops: number[] = []
+    const lefts: number[] = []
     for (const block of blocks) {
+      lefts.push(x)
       tops.push(cursorY)
-      cursorY += blockHeight(block) + 12
+      x += blockWidth(block) + BLOCK_GAP
     }
     blockTops.set(band.key, tops)
+    blockLefts.set(band.key, lefts)
+    cursorY += Math.max(...blocks.map(blockHeight)) + 12
     cursorY += BAND_GAP - 12
-  }
+  })
   const height = cursorY - BAND_GAP + PAD
 
   return (
@@ -131,6 +142,7 @@ function DiagramFigure({ diagram, perRow }: { diagram: Diagram; perRow: number }
 
           {bandBlocks.map(({ band, blocks }) => {
             const tops = blockTops.get(band.key)!
+            const lefts = blockLefts.get(band.key)!
             return (
               <g key={band.key}>
                 <text className="bandLabel" x={PAD} y={bandLabelY.get(band.key)!}>
@@ -140,7 +152,7 @@ function DiagramFigure({ diagram, perRow }: { diagram: Diagram; perRow: number }
                 {blocks.map((block, blockIndex) => {
                   const top = tops[blockIndex]
                   const blockW = blockWidth(block)
-                  const left = (width - blockW) / 2
+                  const left = lefts[blockIndex]
 
                   return (
                     <g key={`${band.key}-${blockIndex}`}>
