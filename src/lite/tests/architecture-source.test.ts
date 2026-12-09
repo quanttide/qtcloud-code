@@ -49,7 +49,17 @@ describe.skipIf(!available)('系统构成与 qtclass 仓一致', () => {
     expect(deployWorkflow).toContain('terraform')
   })
 
-  it('构成图里登记了 qtclass 这套系统', () => {
-    expect(architecture('qtclass')).toBeTruthy()
+  it('构成图里登记了课堂与数据两条产品线', () => {
+    const diagram = architecture('provider')!.diagrams[0]
+    expect(diagram.groups?.map((group) => group.id)).toEqual(['group-qtclass', 'group-qtdata'])
+  })
+
+  it('qtdata 侧的 provider 与 MCP 事实来自 qtcloud-data 仓', () => {
+    const dataRoot = resolve(process.cwd(), '../../../../../../domains/quanttide-data/apps/qtcloud-data')
+    if (!existsSync(dataRoot)) return
+    const mcpReadme = readFileSync(resolve(dataRoot, 'src/mcp-server/README.md'), 'utf8')
+    expect(mcpReadme).toContain('api.quanttide.com/qtcloud-auth')
+    const providerReadme = readFileSync(resolve(dataRoot, 'src/provider/README.md'), 'utf8')
+    expect(providerReadme).toContain('/blueprints')
   })
 })

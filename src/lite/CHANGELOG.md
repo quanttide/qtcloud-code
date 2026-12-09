@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- 同一张图加入量潮数据（qtdata）这一组：调用方层用虚线框分成「量潮课堂」与「量潮数据」两个分区，各自列自己的端位（数据侧的解决方案清单 Lite、数据看板 Studio、生成 Blueprint 的 CLI、MCP 连接器）；核心服务层并列 qtclass-provider 与 qtcloud-provider；依赖层是 OSS 内容与报名、身份云
+- 契约新增 `groups`（层内虚线分区）与渲染支持；守卫测试补 qtdata 侧事实（MCP 走 /qtcloud-auth、provider 的 /blueprints）
+
 ### Changed
 
 - 连线全部去掉，只用分层表达：契约移除 `Edge`，页面不再画箭头与边标签；层序即依赖方向（调用方 → 接入 → 核心 → 它依赖的），层内节点并列

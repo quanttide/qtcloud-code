@@ -1,17 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import { architecture, nodesIn } from './architecture'
 
-const target = architecture('qtclass')!
+const target = architecture('provider')!
 
-describe('架构图契约（分层表达）', () => {
-  it('只有一张图，标题点名 provider，列顺序即依赖方向', () => {
+describe('架构图契约（分层 + 分区）', () => {
+  it('只有一张图，四层，层序即依赖方向', () => {
     expect(target.diagrams.map((diagram) => diagram.id)).toEqual(['provider'])
     const diagram = target.diagrams[0]
-    expect(diagram.title).toContain('qtclass-provider')
     expect(diagram.columns.map((column) => column.key)).toEqual(['clients', 'entry', 'core', 'deps'])
   })
 
-  it('每层都有节点，节点的列都在 columns 里，id 不重复', () => {
+  it('客户端按产品线分成两组，组的成员都在调用方层', () => {
+    const diagram = target.diagrams[0]
+    const groups = diagram.groups ?? []
+    expect(groups.map((group) => group.id)).toEqual(['group-qtclass', 'group-qtdata'])
+    for (const group of groups) {
+      expect(group.members.length).toBeGreaterThan(0)
+      for (const id of group.members) {
+        const node = diagram.nodes.find((candidate) => candidate.id === id)
+        expect(node, `${group.id} 的成员 ${id} 未登记`).toBeTruthy()
+        expect(node!.column).toBe('clients')
+      }
+    }
+  })
+
+  it('每层都有节点，id 不重复，节点的列都在 columns 里', () => {
     const diagram = target.diagrams[0]
     const keys = new Set(diagram.columns.map((column) => column.key))
     const ids = diagram.nodes.map((node) => node.id)
@@ -25,9 +38,9 @@ describe('架构图契约（分层表达）', () => {
     }
   })
 
-  it('provider 在核心层，调用方在三端并列', () => {
+  it('两条产品线各有自己的 provider', () => {
     const diagram = target.diagrams[0]
-    expect(diagram.nodes.find((node) => node.id === 'provider')?.column).toBe('core')
-    expect(nodesIn(diagram, 'clients').map((node) => node.id)).toEqual(['lite', 'studio', 'cli'])
+    const cores = nodesIn(diagram, 'core').map((node) => node.id)
+    expect(cores).toEqual(['class-provider', 'data-provider'])
   })
 })

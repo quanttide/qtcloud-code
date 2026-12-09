@@ -116,3 +116,19 @@ body,
   stroke-width: 4px;
   paint-order: stroke;
 }
+
+/* 客户端分区：虚线框 + 组名 */
+.groupBox {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+  stroke-dasharray: 6 4;
+  opacity: 0.75;
+}
+
+.groupLabel {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--ink-soft);
+  letter-spacing: 0.04em;
+}

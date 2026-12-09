@@ -22,6 +22,13 @@ export type Column = {
   label: string
 }
 
+export type Group = {
+  id: string
+  label: string
+  /** 该组包含的节点 id（必须属于同一列） */
+  members: string[]
+}
+
 export type Diagram = {
   id: string
   title: string
@@ -29,6 +36,8 @@ export type Diagram = {
   question: string
   columns: Column[]
   nodes: Node[]
+  /** 层内的虚线分区：把同一层里的节点按产品线分组 */
+  groups?: Group[]
 }
 
 export type Architecture = {

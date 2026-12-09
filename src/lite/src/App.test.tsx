@@ -3,26 +3,28 @@ import { describe, expect, it } from 'vitest'
 import App from './App'
 import { architecture } from './models/architecture'
 
-const target = architecture('qtclass')!
+const target = architecture('provider')!
+const diagram = target.diagrams[0]
 
-describe('编程云 Lite（只有分层，不画线）', () => {
-  it('一张图，节点数与数据一致', () => {
+describe('编程云 Lite（分层 + 客户端分区，不画线）', () => {
+  it('一张图，节点数与数据一致，一条线也没有', () => {
     const { container } = render(<App />)
     expect(container.querySelectorAll('svg[role="img"]').length).toBe(1)
-    expect(container.querySelectorAll('.node').length).toBe(target.diagrams[0].nodes.length)
+    expect(container.querySelectorAll('.node').length).toBe(diagram.nodes.length)
+    expect(container.querySelectorAll('svg path').length).toBe(0)
   })
 
-  it('一条连线也没有', () => {
+  it('客户端按产品线分区：两个虚线框，组名都在', () => {
     const { container } = render(<App />)
-    expect(container.querySelectorAll('.edge').length).toBe(0)
-    expect(container.querySelectorAll('.edgeLabel').length).toBe(0)
-    expect(container.querySelectorAll('path').length).toBe(0)
+    expect(container.querySelectorAll('.groupBox').length).toBe(2)
+    const labels = Array.from(container.querySelectorAll('.groupLabel')).map((node) => node.textContent)
+    expect(labels).toEqual(['量潮课堂（qtclass）', '量潮数据（qtdata）'])
   })
 
-  it('层名都在，且层数对得上', () => {
+  it('层名都在，顺序与数据一致', () => {
     const { container } = render(<App />)
     const labels = Array.from(container.querySelectorAll('.bandLabel')).map((node) => node.textContent)
-    expect(labels).toEqual(target.diagrams[0].columns.map((column) => column.label))
+    expect(labels).toEqual(diagram.columns.map((column) => column.label))
   })
 
   it('除图之外没有别的文字，零按钮零链接', () => {
