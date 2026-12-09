@@ -49,4 +49,12 @@ describe('架构图契约（分层 + 分区）', () => {
     const names = diagram.nodes.map((node) => node.name).join(' ')
     expect(names).not.toContain('OSS')
   })
+
+  it('每个节点都有中文名与一句通俗解释，不写自造的组件名', () => {
+    const diagram = target.diagrams[0]
+    for (const node of diagram.nodes) {
+      expect(node.detail?.trim(), `${node.id} 缺通俗解释`).toBeTruthy()
+      expect(node.name, `${node.id} 是自造名`).not.toContain('qtcloud-x-provider')
+    }
+  })
 })

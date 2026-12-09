@@ -6,6 +6,11 @@
 
 ### Changed
 
+- 节点文案按定义句重写：每节点三行——中文名、括号真名、一句通俗解释；用户定义逐字落地（量潮课堂服务端（qtclass-provider）管理量潮课堂的原始业务数据 / 量潮课堂小程序（qtclass-lite）学员访问课堂的入口 / 量潮身份云服务端（qtcloud-auth-provider）提供用户认证等功能的账号系统），Studio 统一叫工作台、CLI 统一叫命令行工具；层名改为「谁在用 / 从哪进 / 谁在干活 / 背后靠谁」（待定稿）
+- 域名、接口路径等技术标识移入悬停（SVG `<title>`），不再占正行；删除旧 detail 里的技术行话（Go/FC 容器、九条路由、Flutter Web 等）与自造组件名 qtcloud-x-provider；死样式 .nodeMeta / .edge / .edgeHead / .edgeLabel 一并删除；守卫测试补两条：每节点必须有通俗解释、不得出现自造名
+
+### Changed
+
 - 四层结构定型：调用方（量潮课堂与量潮数据同层，虚线分区）→ 接入（公共 API 网关）→ 业务 provider（qtclass-provider 与 qtdata-provider 并列）→ 平台 provider（qtcloud-x-provider，目前实际依赖的是身份云 qtcloud-auth-provider）
 - 砍掉 OSS 节点：存储不再进这张图；数据侧 provider 名称按业务口径叫 qtdata-provider
 

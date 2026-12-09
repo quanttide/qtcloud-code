@@ -5,9 +5,33 @@ import type { Diagram, Node } from './models/architecture'
 /**
  * 只靠分层表达：一层一段，段序即依赖方向，层内不画连线。
  * 同一层里属于不同产品线的客户端，用虚线框分区。
+ * 每个节点三行：中文名 / 括号真名 / 一句通俗解释；域名与接口只进悬停（<title>）。
  */
 const W = 210
-const H = 64
+const H = 92
+
+/** 行数 → 各行相对盒顶的 y 偏移 */
+const LINE_OFFSETS: Record<number, number[]> = {
+  1: [46],
+  2: [34, 66],
+  3: [26, 47, 73],
+}
+
+type Line = { text: string; cls: string }
+
+/** 中文名与括号真名分两行画，解释另起一行 */
+function linesOf(node: Node): Line[] {
+  const cut = node.name.indexOf('（')
+  const lines: Line[] =
+    cut > 0
+      ? [
+          { text: node.name.slice(0, cut), cls: 'nodeName' },
+          { text: node.name.slice(cut), cls: 'nodeEn' },
+        ]
+      : [{ text: node.name, cls: 'nodeName' }]
+  if (node.detail) lines.push({ text: node.detail, cls: 'nodeDetail' })
+  return lines
+}
 const GAP = 26
 const ROW_GAP = 20
 const GROUP_PAD = 14
@@ -143,8 +167,11 @@ function DiagramFigure({ diagram, perRow }: { diagram: Diagram; perRow: number }
                         const y = innerTop + rowIndex * (H + ROW_GAP)
                         return row.map((node, index) => {
                           const x = startX + index * (W + GAP)
+                          const lines = linesOf(node)
+                          const offsets = LINE_OFFSETS[lines.length]
                           return (
                             <g key={node.id}>
+                              {node.meta ? <title>{node.meta}</title> : null}
                               <rect
                                 className={`node node--${node.style ?? 'solid'}`}
                                 x={x}
@@ -153,14 +180,17 @@ function DiagramFigure({ diagram, perRow }: { diagram: Diagram; perRow: number }
                                 height={H}
                                 rx={13}
                               />
-                              <text className="nodeName" x={x + W / 2} y={y + H / 2 - 3} textAnchor="middle">
-                                {node.name}
-                              </text>
-                              {node.meta ? (
-                                <text className="nodeMeta" x={x + W / 2} y={y + H / 2 + 17} textAnchor="middle">
-                                  {node.meta}
+                              {lines.map((line, lineIndex) => (
+                                <text
+                                  key={line.cls}
+                                  className={line.cls}
+                                  x={x + W / 2}
+                                  y={y + offsets[lineIndex]}
+                                  textAnchor="middle"
+                                >
+                                  {line.text}
                                 </text>
-                              ) : null}
+                              ))}
                             </g>
                           )
                         })

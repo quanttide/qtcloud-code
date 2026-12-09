@@ -33,4 +33,23 @@ describe('编程云 Lite（分层 + 客户端分区，不画线）', () => {
     expect(container.querySelectorAll('button').length).toBe(0)
     expect(container.querySelectorAll('a').length).toBe(0)
   })
+
+  it('每个节点都上屏一句通俗解释', () => {
+    const { container } = render(<App />)
+    const details = Array.from(container.querySelectorAll('.nodeDetail')).map((node) => node.textContent)
+    const expected = diagram.nodes.map((node) => node.detail)
+    expect(details).toEqual(expected)
+    for (const text of details) expect(text?.trim().length).toBeGreaterThan(0)
+  })
+
+  it('域名与接口只进悬停，不占正行', () => {
+    const { container } = render(<App />)
+    const titles = Array.from(container.querySelectorAll('svg title')).map((node) => node.textContent)
+    expect(titles).toEqual(diagram.nodes.map((node) => node.meta))
+    const onCanvas = Array.from(container.querySelectorAll('.nodeName, .nodeEn, .nodeDetail'))
+      .map((node) => node.textContent)
+      .join(' ')
+    expect(onCanvas).not.toContain('.com')
+    expect(onCanvas).not.toContain('/content')
+  })
 })
