@@ -41,6 +41,14 @@ describe('编程云 Lite（分层 + 客户端分区，不画线）', () => {
     }
   })
 
+  it('谁在干活层四个服务端同一行并列，不折成两行', () => {
+    const { container } = render(<App />)
+    const ids = ['class-provider', 'data-provider', 'cloud-provider', 'consult-provider']
+    const ys = ids.map((id) => Number(container.querySelector(`[data-id="${id}"]`)?.getAttribute('y')))
+    expect(ys).toHaveLength(4)
+    expect(new Set(ys).size, '四个服务端应同 y 并列').toBe(1)
+  })
+
   it('层名都在，顺序与数据一致', () => {
     const { container } = render(<App />)
     const labels = Array.from(container.querySelectorAll('.bandLabel')).map((node) => node.textContent)

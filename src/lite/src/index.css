@@ -43,6 +43,9 @@ body,
   display: block;
   width: 100%;
   height: auto;
+  /* 手机上「谁在干活」层四个服务端也要排一行（并列不折行），
+     整图不够宽时横向滚动看，不把并列压成竖列 */
+  min-width: 680px;
 }
 
 .node {

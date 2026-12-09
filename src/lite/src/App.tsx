@@ -106,7 +106,9 @@ function blocksOf(diagram: Diagram, columnKey: string, perRow: number): Block[] 
 
   const groupedIds = new Set(groups.flatMap((group) => group.members))
   const rest = bandNodes.filter((node) => !groupedIds.has(node.id))
-  if (rest.length > 0) blocks.push({ grouped: false, rows: rowsOf(rest, perRow) })
+  // 未分组的层（从哪进 / 谁在干活 / 背后靠谁）节点恒排一行：
+  // 它们是同一层的并列应用，折行会读成先后流程
+  if (rest.length > 0) blocks.push({ grouped: false, rows: [rest] })
 
   return blocks
 }
@@ -207,6 +209,7 @@ function DiagramFigure({ diagram, perRow }: { diagram: Diagram; perRow: number }
                             <g key={node.id}>
                               {node.meta ? <title>{node.meta}</title> : null}
                               <rect
+                                data-id={node.id}
                                 className={`node node--${node.style ?? 'solid'}`}
                                 x={x}
                                 y={y}
