@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 删掉应用架构与部署架构两张图，改为一张围绕 qtclass-provider 的图：调用方（Lite / Studio / CLI）→ 公共 API 网关（/qtclass）→ qtclass-provider → 它依赖的 OSS 内容与报名、身份云（经网关 /qtcloud-auth 回查）
+- 跨行的连线统一走「下沿→上沿」，跨行边不再按斜度判断锚点；汇入同一节点的多条边标签沿曲线错开，顶层三条不写字（会压方框且含义自明）
+
 ### Fixed
 
 - 按源码修正应用架构：身份云经网关（`/qtcloud-auth` 前缀，客户端登录与 provider 回查 `/qtcloud-auth/userinfo` 同走这条）；删除「内容正本（教程仓）」节点——它产出文件、不是运行时服务，不属于系统架构；服务层改为 Provider 与身份云并列

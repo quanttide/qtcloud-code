@@ -107,3 +107,12 @@ body,
 .canvas + .canvas {
   margin-top: 0.6rem;
 }
+
+/* 边上的字：白描边当底，压在线上也读得清 */
+.edgeLabel {
+  font-size: 11px;
+  fill: var(--accent);
+  stroke: var(--card);
+  stroke-width: 4px;
+  paint-order: stroke;
+}

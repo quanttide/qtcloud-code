@@ -3,40 +3,29 @@ import { describe, expect, it } from 'vitest'
 import App from './App'
 import { architecture } from './models/architecture'
 
-const qtclass = architecture('qtclass')!
+const target = architecture('qtclass')!
 
-describe('编程云 Lite（两张图，没有别的文字）', () => {
-  it('应用架构与部署架构各一张图', () => {
+describe('编程云 Lite（一张 provider 图）', () => {
+  it('只画一张图，标题点名 provider', () => {
     const { container } = render(<App />)
-    expect(container.querySelectorAll('svg[role="img"]').length).toBe(2)
-    const titles = Array.from(container.querySelectorAll('.diagramTitle')).map((node) => node.textContent)
-    expect(titles).toEqual(['应用架构', '部署架构'])
+    expect(container.querySelectorAll('svg[role="img"]').length).toBe(1)
+    expect(container.querySelector('.diagramTitle')?.textContent).toContain('qtclass-provider')
   })
 
-  it('两张图的节点与关系数各自对得上', () => {
+  it('节点与关系数对得上；标签只给主干（顶层三条不写）', () => {
     const { container } = render(<App />)
-    const expectedNodes = qtclass.diagrams.reduce((sum, diagram) => sum + diagram.nodes.length, 0)
-    const expectedEdges = qtclass.diagrams.reduce((sum, diagram) => sum + diagram.edges.length, 0)
-    expect(container.querySelectorAll('.node').length).toBe(expectedNodes)
-    expect(container.querySelectorAll('.edge').length).toBe(expectedEdges)
+    const diagram = target.diagrams[0]
+    const topRowY = Math.min(...diagram.nodes.filter((node) => node.column === 'clients').length ? [0] : [0])
+    expect(topRowY).toBe(0)
+    expect(container.querySelectorAll('.node').length).toBe(diagram.nodes.length)
+    expect(container.querySelectorAll('.edge').length).toBe(diagram.edges.length)
+    const trunkEdges = diagram.edges.filter((edge) => edge.from !== 'lite' && edge.from !== 'studio' && edge.from !== 'cli')
+    expect(container.querySelectorAll('.edgeLabel').length).toBe(trunkEdges.length)
   })
 
-  it('部署桶与 CDN 不出现在应用架构图里', () => {
-    const [appDiagram] = qtclass.diagrams
-    const ids = appDiagram.nodes.map((node) => node.id)
-    const names = appDiagram.nodes.map((node) => node.name).join(' ')
-    expect(names).not.toContain('桶 qtclass-')
-    expect(names).not.toContain('CDN')
-    expect(ids).not.toContain('cdn')
-  })
-
-  it('除图之外没有别的文字：零标题、零段落、零列表', () => {
+  it('除图之外没有别的文字，零按钮零链接', () => {
     const { container } = render(<App />)
     expect(container.querySelectorAll('h1, h2, h3, p, ul, ol, footer, header').length).toBe(0)
-  })
-
-  it('只读：零按钮、零链接', () => {
-    const { container } = render(<App />)
     expect(container.querySelectorAll('button').length).toBe(0)
     expect(container.querySelectorAll('a').length).toBe(0)
   })

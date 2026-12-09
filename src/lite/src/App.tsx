@@ -63,15 +63,15 @@ function DiagramFigure({ diagram }: { diagram: Diagram }) {
   })
   const at = new Map(placed.map((item) => [item.node.id, item]))
 
-  // 同一对行之间的多条边横向错开，上下两条才不会叠成一条
-  const pairCount = new Map<string, number>()
-  const offsetOf = (fromY: number, toY: number) => {
-    const key = `${Math.min(fromY, toY)}-${Math.max(fromY, toY)}`
-    const index = pairCount.get(key) ?? 0
-    pairCount.set(key, index + 1)
-    return index === 0 ? 0 : (index % 2 === 1 ? 1 : -1) * 26 * Math.ceil(index / 2)
+  // 汇入同一目标的多条边，标签沿曲线错开
+  const targetSeen = new Map<string, number>()
+  const labelT = (toId: string) => {
+    const index = targetSeen.get(toId) ?? 0
+    targetSeen.set(toId, index + 1)
+    return Math.min(0.5 + index * 0.13, 0.85)
   }
 
+  const labels: { key: string; x: number; y: number; anchor: 'start' | 'middle'; text: string }[] = []
   const markerId = `arrow-${diagram.id}`
 
   return (
@@ -114,26 +114,34 @@ function DiagramFigure({ diagram }: { diagram: Diagram }) {
             const dx = toCx - fromCx
             const dy = toCy - fromCy
 
-            // 上下为主就用上下锚点，左右为主就用左右锚点
-            const vertical = Math.abs(dy) >= Math.abs(dx) && dy > 0
-            const upward = dy < 0
-            const shift = vertical ? offsetOf(from.y, to.y) : 0
-            const startX = upward
-              ? from.x + W
-              : (vertical ? fromCx : dx > 0 ? from.x + W : from.x) + shift
-            const startY = upward ? fromCy : vertical ? from.y + H : fromCy
-            const endX = upward
-              ? to.x + W
-              : (vertical ? toCx : dx > 0 ? to.x : to.x + W) + shift
-            const endY = upward ? toCy : vertical ? to.y : toCy
+            // 跨行的边一律走「下沿→上沿」；同一行内才用左右边中点
+            const vertical = Math.abs(dy) > 1
+            const startX = vertical ? fromCx : dx > 0 ? from.x + W : from.x
+            const startY = vertical ? (dy > 0 ? from.y + H : from.y) : fromCy
+            const endX = vertical ? toCx : dx > 0 ? to.x : to.x + W
+            const endY = vertical ? (dy > 0 ? to.y : to.y + H) : toCy
 
-            const bulge = 52
-            const curve = upward
-              ? `M ${startX} ${startY} C ${startX + bulge} ${startY}, ${endX + bulge} ${endY}, ${endX} ${endY}`
-              : vertical
-                ? `M ${startX} ${startY} C ${startX} ${(startY + endY) / 2}, ${endX} ${(startY + endY) / 2}, ${endX} ${endY}`
-                : `M ${startX} ${startY} C ${(startX + endX) / 2} ${startY}, ${(startX + endX) / 2} ${endY}, ${endX} ${endY}`
+            const curve = vertical
+              ? `M ${startX} ${startY} C ${startX} ${(startY + endY) / 2}, ${endX} ${(startY + endY) / 2}, ${endX} ${endY}`
+              : `M ${startX} ${startY} C ${(startX + endX) / 2} ${startY}, ${(startX + endX) / 2} ${endY}, ${endX} ${endY}`
 
+            // 标签落在箭头附近（曲线 78% 处），避免压到上一行的方框
+            const midY = (startY + endY) / 2
+            // 最上一层出发的边标签贴近起点（层下方是空的），其余沿曲线错开
+            const topRowY = Math.min(...placed.map((item) => item.y))
+            const fromTopBand = from.y === topRowY
+            const t = vertical ? (fromTopBand ? 0.34 : labelT(edge.to)) : 0.5
+            const bezier = (p0: number, p1: number, p2: number, p3: number) => {
+              const u = 1 - t
+              return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3
+            }
+            const labelX = vertical ? bezier(startX, startX, endX, endX) + 7 : (startX + endX) / 2
+            const labelY = vertical ? bezier(startY, midY, midY, endY) + 4 : startY - 8
+            const anchor: 'start' | 'middle' = vertical ? 'start' : 'middle'
+
+            if (!fromTopBand) {
+              labels.push({ key: `${edge.from}-${edge.to}`, x: labelX, y: labelY, anchor, text: edge.label })
+            }
             return <path key={`${edge.from}-${edge.to}`} className="edge" markerEnd={`url(#${markerId})`} d={curve} />
           })}
 
@@ -149,6 +157,11 @@ function DiagramFigure({ diagram }: { diagram: Diagram }) {
                 </text>
               ) : null}
             </g>
+          ))}
+          {labels.map((label) => (
+            <text className="edgeLabel" key={label.key} x={label.x} y={label.y} textAnchor={label.anchor}>
+              {label.text}
+            </text>
           ))}
         </svg>
       </div>
