@@ -38,6 +38,16 @@ describe('编程云 Lite（分层 + 客户端分区，不画线）', () => {
     expect(new Set(place.map((p) => p.x)).size, '四个组应左右错开').toBe(4)
   })
 
+  it('组框内端位也是一行并列，不折行', () => {
+    const { container } = render(<App />)
+    for (const group of diagram.groups ?? []) {
+      const ys = group.members.map((id) =>
+        Number(container.querySelector(`[data-id="${id}"]`)?.getAttribute('y')),
+      )
+      expect(new Set(ys).size, `${group.label} 组内端位应同一行`).toBe(1)
+    }
+  })
+
   it('谁在干活层四个服务端同一行并列，不折成两行', () => {
     const { container } = render(<App />)
     const ids = ['class-provider', 'data-provider', 'cloud-provider', 'consult-provider']

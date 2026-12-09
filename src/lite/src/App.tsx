@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { architecture, nodesIn } from './models/architecture'
 import type { Diagram, Node } from './models/architecture'
 
@@ -43,37 +42,9 @@ const PAD = 16
 /** 同层里两个分组框之间的水平间距 */
 const BLOCK_GAP = 32
 
-/** 分组框每行最多几个：四组排两列网格——保持并列，不读成层级 */
-/** 组内每行节点数按窗口分档：窄屏一个、中屏两个、宽屏四个（每组一行） */
-function perRowFor(viewport: number): number {
-  if (viewport < 760) return 1
-  if (viewport < 2400) return 2
-  return 4
-}
-
-function usePerRow(): number {
-  const [perRow, setPerRow] = useState(() =>
-    typeof window === 'undefined' ? 4 : perRowFor(window.innerWidth),
-  )
-  useEffect(() => {
-    const onResize = () => setPerRow(perRowFor(window.innerWidth))
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-  return perRow
-}
-
 type Block = { label?: string; grouped: boolean; rows: Node[][] }
 
-function rowsOf(nodes: Node[], perRow: number): Node[][] {
-  const rows: Node[][] = []
-  for (let index = 0; index < nodes.length; index += perRow) {
-    rows.push(nodes.slice(index, index + perRow))
-  }
-  return rows
-}
-
-/** 分组框恒排一行：四条业务线是左右关系，折行会读成上下 */
+/** 分组框与组内端位恒排一行：并列就是左右关系，折行会读成上下 */
 function blockRows(blocks: Block[]): Block[][] {
   return [blocks]
 }
@@ -82,21 +53,19 @@ function rowWidth(row: Block[]): number {
   return row.reduce((sum, block) => sum + blockWidth(block), 0) + (row.length - 1) * BLOCK_GAP
 }
 
-function blocksOf(diagram: Diagram, columnKey: string, perRow: number): Block[] {
+function blocksOf(diagram: Diagram, columnKey: string): Block[] {
   const bandNodes = nodesIn(diagram, columnKey)
   const groups = (diagram.groups ?? []).filter((group) =>
     group.members.some((id) => bandNodes.some((node) => node.id === id)),
   )
   const byId = new Map(bandNodes.map((node) => [node.id, node]))
 
-  const blocks: Block[] = groups.map((group) => ({
-    label: group.label,
-    grouped: true,
-    rows: rowsOf(
-      group.members.map((id) => byId.get(id)).filter((node): node is Node => Boolean(node)),
-      perRow,
-    ),
-  }))
+  const blocks: Block[] = groups.map((group) => {
+    const nodes = group.members
+      .map((id) => byId.get(id))
+      .filter((node): node is Node => Boolean(node))
+    return { label: group.label, grouped: true, rows: [nodes] }
+  })
 
   const groupedIds = new Set(groups.flatMap((group) => group.members))
   const rest = bandNodes.filter((node) => !groupedIds.has(node.id))
@@ -117,11 +86,11 @@ function blockHeight(block: Block): number {
   return block.grouped ? rowsHeight + GROUP_PAD * 2 + GROUP_LABEL_H : rowsHeight
 }
 
-function DiagramFigure({ diagram, perRow }: { diagram: Diagram; perRow: number }) {
+function DiagramFigure({ diagram }: { diagram: Diagram }) {
   const bands = diagram.columns.filter((column) => nodesIn(diagram, column.key).length > 0)
-  const bandBlocks = bands.map((band) => ({ band, blocks: blocksOf(diagram, band.key, perRow) }))
+  const bandBlocks = bands.map((band) => ({ band, blocks: blocksOf(diagram, band.key) }))
 
-  // 分组框排两列网格：层内是并列关系，堆成一竖列会读成层级
+  // 分组框与组内端位恒排一行：层内是并列关系，折行会读成上下
   const width =
     Math.max(...bandBlocks.flatMap(({ blocks }) => blockRows(blocks).map(rowWidth))) + PAD * 2
 
@@ -245,12 +214,11 @@ function DiagramFigure({ diagram, perRow }: { diagram: Diagram; perRow: number }
 
 export default function App() {
   const target = architecture('provider')
-  const perRow = usePerRow()
   if (!target) return null
   return (
     <main className="page">
       {target.diagrams.map((diagram) => (
-        <DiagramFigure key={diagram.id} diagram={diagram} perRow={perRow} />
+        <DiagramFigure key={diagram.id} diagram={diagram} />
       ))}
     </main>
   )
