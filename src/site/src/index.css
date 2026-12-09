@@ -1,0 +1,34 @@
+:root {
+  --ink: #1f2328;
+  --ink-soft: #59636e;
+  --line: #d8dee4;
+  --bg: #f6f8fa;
+  --card: #ffffff;
+  --accent: #0969da;
+  --green: #1a7f37;
+  font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  background: #eaeef2;
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.35rem;
+}
