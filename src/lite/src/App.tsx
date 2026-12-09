@@ -1,35 +1,30 @@
-import { architecture, nodesOf } from './models/architecture'
-import type { Architecture, Layer } from './models/architecture'
+import { architecture, nodesIn } from './models/architecture'
+import type { Diagram, Node } from './models/architecture'
 
-/** 三列分层，实线是调用关系；这一页只有图，没有别的文字 */
-const SYSTEM_COLUMNS: { layer: Layer; label: string }[] = [
-  { layer: 'access', label: '访问面' },
-  { layer: 'data', label: '数据面' },
-  { layer: 'support', label: '支撑' },
-]
-
+/**
+ * 两张图各画一张 SVG：应用架构回答「跑起来谁调谁」，部署架构回答「改动发到哪」。
+ * 页面只放这两张图，图里的文字属于图本身。
+ */
 const BOX = { w: 236, h: 66 }
 const COL_GAP = 176
 const ROW_GAP = 52
-const HEAD = 44
+const TITLE_H = 34
+const HEAD_H = 34
 const PAD = 16
 
-function SystemGraph({ target }: { target: Architecture }) {
-  const columns = SYSTEM_COLUMNS.map(({ layer, label }) => ({
-    layer,
-    label,
-    nodes: nodesOf(target, layer),
-  })).filter((column) => column.nodes.length > 0)
+function DiagramFigure({ diagram }: { diagram: Diagram }) {
+  const columns = diagram.columns.filter((column) => nodesIn(diagram, column.key).length > 0)
 
   const columnX = columns.map((_, index) => PAD + index * (BOX.w + COL_GAP))
-  const columnHeight = columns.map(
-    (column) => column.nodes.length * BOX.h + (column.nodes.length - 1) * ROW_GAP,
-  )
+  const columnHeight = columns.map((column) => {
+    const count = nodesIn(diagram, column.key).length
+    return count * BOX.h + (count - 1) * ROW_GAP
+  })
   const tallest = Math.max(...columnHeight)
 
   const placed = columns.flatMap((column, index) => {
-    const offsetY = HEAD + (tallest - columnHeight[index]) / 2
-    return column.nodes.map((node, row) => ({
+    const offsetY = TITLE_H + HEAD_H + (tallest - columnHeight[index]) / 2
+    return nodesIn(diagram, column.key).map((node, row) => ({
       node,
       x: columnX[index],
       y: offsetY + row * (BOX.h + ROW_GAP),
@@ -38,8 +33,8 @@ function SystemGraph({ target }: { target: Architecture }) {
   const at = new Map(placed.map((item) => [item.node.id, item]))
 
   const width = columnX[columnX.length - 1] + BOX.w + PAD + 64
-  const height = HEAD + tallest + PAD
-  const markerId = `arrow-${target.system}`
+  const height = TITLE_H + HEAD_H + tallest + PAD
+  const markerId = `arrow-${diagram.id}`
 
   return (
     <figure className="canvas">
@@ -47,7 +42,7 @@ function SystemGraph({ target }: { target: Architecture }) {
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label={`${target.title}的系统构成：${columns.map((column) => column.label).join('、')}三列，实线由调用方指向被调用方`}
+          aria-label={`${diagram.title}：${diagram.question}`}
         >
           <defs>
             <marker
@@ -63,13 +58,17 @@ function SystemGraph({ target }: { target: Architecture }) {
             </marker>
           </defs>
 
+          <text className="diagramTitle" x={PAD} y={22}>
+            {diagram.title}
+          </text>
+
           {columns.map((column, index) => (
-            <text className="colHead" key={column.layer} x={columnX[index]} y={24}>
+            <text className="colHead" key={column.key} x={columnX[index]} y={TITLE_H + 22}>
               {column.label}
             </text>
           ))}
 
-          {target.edges.map((edge) => {
+          {diagram.edges.map((edge) => {
             const from = at.get(edge.from)
             const to = at.get(edge.to)
             if (!from || !to) return null
@@ -102,15 +101,24 @@ function SystemGraph({ target }: { target: Architecture }) {
             return <path key={`${edge.from}-${edge.to}`} className="edge" markerEnd={`url(#${markerId})`} d={curve} />
           })}
 
-          {placed.map(({ node, x, y }) => (
+          {placed.map(({ node, x, y }: { node: Node; x: number; y: number }) => (
             <g key={node.id}>
-              <rect className={`node node--${node.layer}`} x={x} y={y} width={BOX.w} height={BOX.h} rx={14} />
+              <rect
+                className={`node node--${node.style ?? 'solid'}`}
+                x={x}
+                y={y}
+                width={BOX.w}
+                height={BOX.h}
+                rx={14}
+              />
               <text className="nodeName" x={x + BOX.w / 2} y={y + BOX.h / 2 - 4} textAnchor="middle">
                 {node.name}
               </text>
-              <text className="nodeMeta" x={x + BOX.w / 2} y={y + BOX.h / 2 + 18} textAnchor="middle">
-                {node.endpoint ?? node.tech}
-              </text>
+              {node.meta ? (
+                <text className="nodeMeta" x={x + BOX.w / 2} y={y + BOX.h / 2 + 18} textAnchor="middle">
+                  {node.meta}
+                </text>
+              ) : null}
             </g>
           ))}
         </svg>
@@ -124,7 +132,9 @@ export default function App() {
   if (!target) return null
   return (
     <main className="page">
-      <SystemGraph target={target} />
+      {target.diagrams.map((diagram) => (
+        <DiagramFigure key={diagram.id} diagram={diagram} />
+      ))}
     </main>
   )
 }

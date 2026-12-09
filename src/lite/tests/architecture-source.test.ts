@@ -40,6 +40,15 @@ describe.skipIf(!available)('系统构成与 qtclass 仓一致', () => {
     expect(providerReadme).toContain('qtcloud-auth')
   })
 
+  it('部署架构里的桶名与镜像来自工作流', () => {
+    const deployWorkflow = available ? read('.github/workflows/deploy-provider.yml') : ''
+    for (const bucket of ['qtclass-site', 'qtclass-lite', 'qtclass-studio']) {
+      expect(workflows, bucket).toContain(bucket)
+    }
+    expect(deployWorkflow).toContain('qtclass-provider')
+    expect(deployWorkflow).toContain('terraform')
+  })
+
   it('构成图里登记了 qtclass 这套系统', () => {
     expect(architecture('qtclass')).toBeTruthy()
   })

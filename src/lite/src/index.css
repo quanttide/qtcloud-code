@@ -50,21 +50,21 @@ body,
   stroke-width: 1;
 }
 
-.node--access {
+.node--solid {
   fill: var(--card);
-  stroke: var(--accent);
+  stroke: var(--line);
   stroke-width: 1.5;
 }
 
-.node--data {
+.node--accent {
   fill: var(--card);
   stroke: var(--accent);
   stroke-width: 2.5;
 }
 
-.node--support {
+.node--dashed {
   fill: var(--card);
-  stroke: var(--line);
+  stroke: var(--ink-soft);
   stroke-dasharray: 4 3;
 }
 
@@ -95,4 +95,16 @@ body,
 
 .edgeHead {
   fill: var(--accent);
+}
+
+/* 图标题画在 SVG 里，页面上不另加文字 */
+.diagramTitle {
+  font-size: 17px;
+  font-weight: 700;
+  fill: var(--ink);
+  letter-spacing: 0.04em;
+}
+
+.canvas + .canvas {
+  margin-top: 0.6rem;
 }
