@@ -36,7 +36,7 @@ const qtclass: Architecture = {
       role: '招生门面：课堂介绍、三个班的招生卡与班级详情、基地模式',
       tech: 'React + Vite 静态站',
       endpoint: 'class.quanttide.com',
-      reads: '仓内 data/*.md 静态副本',
+      reads: '仓内 data/*.md，构建期打进包；运行时不发任何请求',
       deploy: 'site/* tag → 桶 qtclass-site → CDN class.quanttide.com',
     },
     {
@@ -70,10 +70,10 @@ const qtclass: Architecture = {
     {
       id: 'content',
       layer: 'data',
-      name: '内容与报名字典（OSS）',
+      name: '内容与报名（内容桶）',
       role: '内容真相源 + 唯一写入面（一条报名一个对象 enrollments/{班}/{sub}）',
       tech: 'OSS 桶 qtclass-provider',
-      reads: '课时正文源自教程仓；六份内容 JSON：courses / cohorts / examples / lessons / tasks / lite-courses',
+      reads: '课时正文源自教程仓；六份内容 JSON：courses / cohorts / examples / lessons / tasks / lite-courses（本桶与各端位的部署桶是两回事）',
     },
     {
       id: 'auth',
@@ -92,7 +92,6 @@ const qtclass: Architecture = {
     },
   ],
   edges: [
-    { from: 'site', to: 'content', label: '静态副本' },
     { from: 'lite', to: 'gateway', label: 'GET /content' },
     { from: 'lite', to: 'auth', label: '登录' },
     { from: 'studio', to: 'gateway', label: '/courses' },
