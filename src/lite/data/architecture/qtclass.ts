@@ -124,7 +124,7 @@ const qtclass: Architecture = {
           id: 'ci',
           column: 'build',
           name: 'GitHub Actions',
-          meta: 'npm ci · flutter build · go vet',
+          meta: 'npm ci · flutter · go vet',
           style: 'accent',
           detail: 'provider 的质量门禁在构建前：vet + go test 不过不发镜像',
         },

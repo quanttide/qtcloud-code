@@ -42,7 +42,6 @@ body,
 .canvas svg {
   display: block;
   width: 100%;
-  min-width: 44rem;
   height: auto;
 }
 
@@ -80,10 +79,10 @@ body,
   fill: var(--ink-soft);
 }
 
-.colHead {
-  font-size: 13px;
+.bandLabel {
+  font-size: 12px;
   fill: var(--ink-soft);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
 }
 
 .edge {
