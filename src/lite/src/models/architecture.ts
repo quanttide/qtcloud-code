@@ -1,8 +1,7 @@
 /**
  * 架构图的契约：按「应用架构」与「部署架构」两张图分开表达。
  *
- * 判据只有一条——这条关系断了，是功能挂（应用），还是发布失败（部署）。
- * 两张图各有自己的节点集合，同一节点不跨图出现：部署桶不进应用图，CDN 不进应用图。
+ * 只靠分层表达：一层一行，层序即依赖方向，层内不画连线。
  */
 export type Style = 'solid' | 'accent' | 'dashed'
 
@@ -18,12 +17,6 @@ export type Node = {
   detail?: string
 }
 
-export type Edge = {
-  from: string
-  to: string
-  label: string
-}
-
 export type Column = {
   key: string
   label: string
@@ -36,7 +29,6 @@ export type Diagram = {
   question: string
   columns: Column[]
   nodes: Node[]
-  edges: Edge[]
 }
 
 export type Architecture = {

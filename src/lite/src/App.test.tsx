@@ -5,22 +5,24 @@ import { architecture } from './models/architecture'
 
 const target = architecture('qtclass')!
 
-describe('编程云 Lite（一张 provider 图）', () => {
-  it('只画一张图，标题点名 provider', () => {
+describe('编程云 Lite（只有分层，不画线）', () => {
+  it('一张图，节点数与数据一致', () => {
     const { container } = render(<App />)
     expect(container.querySelectorAll('svg[role="img"]').length).toBe(1)
-    expect(container.querySelector('.diagramTitle')?.textContent).toContain('qtclass-provider')
+    expect(container.querySelectorAll('.node').length).toBe(target.diagrams[0].nodes.length)
   })
 
-  it('节点与关系数对得上；标签只给主干（顶层三条不写）', () => {
+  it('一条连线也没有', () => {
     const { container } = render(<App />)
-    const diagram = target.diagrams[0]
-    const topRowY = Math.min(...diagram.nodes.filter((node) => node.column === 'clients').length ? [0] : [0])
-    expect(topRowY).toBe(0)
-    expect(container.querySelectorAll('.node').length).toBe(diagram.nodes.length)
-    expect(container.querySelectorAll('.edge').length).toBe(diagram.edges.length)
-    const trunkEdges = diagram.edges.filter((edge) => edge.from !== 'lite' && edge.from !== 'studio' && edge.from !== 'cli')
-    expect(container.querySelectorAll('.edgeLabel').length).toBe(trunkEdges.length)
+    expect(container.querySelectorAll('.edge').length).toBe(0)
+    expect(container.querySelectorAll('.edgeLabel').length).toBe(0)
+    expect(container.querySelectorAll('path').length).toBe(0)
+  })
+
+  it('层名都在，且层数对得上', () => {
+    const { container } = render(<App />)
+    const labels = Array.from(container.querySelectorAll('.bandLabel')).map((node) => node.textContent)
+    expect(labels).toEqual(target.diagrams[0].columns.map((column) => column.label))
   })
 
   it('除图之外没有别的文字，零按钮零链接', () => {
