@@ -13,6 +13,7 @@
 - **audit**（对齐约束）：代码 ↔ 测试 ↔ 文档三角对齐，机器可判定
 - **review**（质量约束）：规则引擎 + LLM 二次审查
 - **reflect**（独立工具）：定向代码分析（slice / trace / graph / suggest）
+- **assess**（事实面两道）：架构反思与功能审查——事实到锚点为止，判断归人（自 qtfounder 迁入）
 
 ## 安装
 
@@ -140,6 +141,25 @@ qtcloud-code reflect suggest <file>
 # 所有子命令支持 --json 输出
 qtcloud-code reflect slice <file> <line> --json
 ```
+
+### 事实面两道（assess）
+
+给写代码的 AI 配的判断材料——与上面自动扫描的 `review`/`reflect` 不同：不判定、不排序、不标严重度，判断归人与 AI。
+
+```sh
+# 架构反思清单（任务后照四条清单看一遍；--example 连例子一起打）
+qtcloud-code assess reflect --example
+
+# 功能审查：四节报告骨架 + 事实面的功能锚点（函数清单/恒假条件/复杂度/错误信息，带 file:line）
+qtcloud-code assess review <目标>
+qtcloud-code assess review <目标> --json
+
+# 记一条使用体会 / 列出体会（与 qtcloud-write 的读者体会共用一个文件，靠 domain 区分）
+echo "……" | qtcloud-code assess review <目标> --record --user alice
+qtcloud-code assess review <目标> --experiences
+```
+
+契约（阈值与纪律）在 `src/assess/default-contract.toml`，查找顺序：`--rules` → `QTCLOUD_CODE_CONTRACT` → 逐级往上 → `~/.config/qtcloud-code/code/` → 内嵌默认（升级自带）。退出码四码：0 无命中 / 1 有命中 / 2 用法错 / 3 目标缺席。
 
 ## 检测规则
 

@@ -15,6 +15,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// 事实面两道：架构反思与功能审查（给写代码的 AI 配的判断材料）
+    Assess(qtcloud_code_cli::assess::AssessArgs),
     /// 审查目录中的代码文件，检测问题
     Review {
         /// 目标目录
@@ -181,6 +183,15 @@ fn all_rule_ids() -> Vec<&'static str> {
 fn main() {
     let cli = Cli::parse();
     let result = match cli.command {
+        // assess 走四码退出（0/1/2/3，与 qtfounder 冻结的 CLI 契约对齐），
+        // 不走下面 Ok(true/false) 的 bool 约定
+        Commands::Assess(args) => match qtcloud_code_cli::assess::run_assess(&args) {
+            Ok(code) => process::exit(code),
+            Err(message) => {
+                eprintln!("错误: {message}");
+                process::exit(2);
+            }
+        },
         Commands::Review {
             path,
             format,

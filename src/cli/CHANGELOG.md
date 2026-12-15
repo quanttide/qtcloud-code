@@ -1,6 +1,14 @@
 # Changelog
 
-## [未发布]
+## [0.4.0-alpha.2] — 2026-12-15
+
+- **`assess` 命令：事实面两道（自 `qtfounder code` 整体迁入，qtfounder 侧已下线）**
+  - `assess reflect`：任务后的架构反思清单（契约 `[[reflect]]` 四条，`--example` 连例子）
+  - `assess review`：功能审查——四节报告骨架 + 事实面功能锚点（函数清单、恒假条件、复杂度过高、错误信息，带 file:line）；`--record/--user/--experiences` 记使用体会，与 qtcloud-write 的读者体会共用 `<数据根>/review/experiences.json`（靠 `domain` 区分，数据根解析逐字沿用 `QTFOUNDER_DATA` → XDG → `~/.local/share/qtfounder`）
+  - 契约查找顺序：`--rules` → `QTCLOUD_CODE_CONTRACT` → 逐级往上 → 用户级 `~/.config/qtcloud-code/code/` → **内嵌默认**（`include_str!` 与仓里同一文件，升级自带，收口「落盘副本不随升级刷新」的契约双源漂移）
+  - 退出码四码与 qtfounder 冻结的 CLI 契约对齐（0 无命中 / 1 有命中 / 2 用法错 / 3 目标缺席）
+  - 多语言事实面提取随迁（`src/assess/extract`：rs 走 syn、py/go/ts/dart 走 tree-sitter，一份配置管多语言）；tree-sitter 保持 0.25（提取器 API 兼容，无需升 0.27）
+  - 新增 Skill：`code-reflect`、`code-review`（`src/cli/skills/`）；依赖新增 `toml`、`syn`、`proc-macro2`
 
 ## [0.4.0-alpha.1] — 2026-09-24
 

@@ -1,6 +1,6 @@
 [package]
 name = "qtcloud-code-cli"
-version = "0.4.0-alpha.1"
+version = "0.4.0-alpha.2"
 edition = "2024"
 description = "多语言代码静态分析与质量检测 CLI"
 authors = ["QuantTide <opensource@quanttide.com>"]
@@ -14,6 +14,10 @@ path = "src/main.rs"
 [[test]]
 name = "review"
 path = "tests/review.rs"
+
+[[test]]
+name = "facts-review"
+path = "tests/facts-review.rs"
 
 [[test]]
 name = "audit"
@@ -34,7 +38,10 @@ tree-sitter-go = "0.25"
 tree-sitter-dart = "0.2"
 tree-sitter-typescript = "0.23"
 serde_yaml = "0.9"
+toml = "0.8"
 walkdir = "2"
+syn = { version = "2", features = ["full", "visit", "extra-traits"] }
+proc-macro2 = { version = "1", features = ["span-locations"] }
 ureq = { version = "2", features = ["json"] }
 
 [[test]]
