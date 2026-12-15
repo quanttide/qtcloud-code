@@ -61,7 +61,7 @@ audit 查对齐，review 查质量——两个维度互补，共同构成交付�
 
 ## assess（事实面两道——判断材料，不是约束）
 
-`assess reflect`（架构反思清单）与 `assess review`（功能审查）自 `qtfounder code` 迁入：命令只递事实与骨架，不判定、不排序、不标严重度，判断归人与 AI——与本 CLI 同名的 `review`（规则引擎扫描）、`reflect`（slice/trace/graph 取证）这两个机器命令的分界就在这儿。契约在 `src/assess/default-contract.toml`，内嵌默认随二进制升级；体会与 qtcloud-write 共用一个文件。详见 [assess.md](assess.md)。
+`assess reflect`（架构反思清单）与 `assess review`（功能审查）自 `qtfounder code` 迁入：命令只递事实与骨架，不判定、不排序、不标严重度，判断归人与 AI——与本 CLI 同名的 `review`（规则引擎扫描）、`reflect`（slice/trace/graph 取证）这两个机器命令的分界就在这儿。契约在 `src/assess/default-contract.toml`，内嵌默认随二进制升级；体会与 qtcloud-write 共用一个文件。详见 [assess.md](assess.md)；加一门语言见 [adding-a-language.md](adding-a-language.md)。
 
 ## 约束生效方式
 
