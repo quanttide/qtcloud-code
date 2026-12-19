@@ -121,3 +121,79 @@ body,
   fill: var(--ink-soft);
   letter-spacing: 0.04em;
 }
+
+
+/* HTML 预览页（#preview 或 /preview） */
+.previewPage {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.previewPage h1 {
+  font-size: 1.25rem;
+  margin: 0 0 0.75rem;
+}
+
+.previewPanel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.previewPanel label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 12px;
+  color: var(--ink-soft);
+  min-width: 160px;
+  flex: 1 1 160px;
+}
+
+.previewPanel input,
+.previewPanel select,
+.previewPanel button {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: #fff;
+  color: var(--ink);
+}
+
+.previewPanel button {
+  cursor: pointer;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.previewPanel button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.previewError {
+  color: #cf222e;
+  margin: 0 0 0.75rem;
+}
+
+.previewHint {
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+.previewFrame {
+  width: 100%;
+  min-height: 480px;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: #fff;
+}

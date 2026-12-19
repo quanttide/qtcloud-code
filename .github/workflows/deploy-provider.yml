@@ -100,6 +100,8 @@ jobs:
       TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
       # 代码库接口令牌（qtcloud provider 调用时放在 X-Qtcloud-Code-Token 头）
       TF_VAR_code_token: ${{ secrets.QTCLOUD_CODE_TOKEN }}
+      # qtcloud-pi FC 内网入口（代码对话经 pi 执行）
+      TF_VAR_pi_base_url: ${{ vars.QTCLOUD_PI_BASE_URL }}
 
     steps:
       - name: Checkout

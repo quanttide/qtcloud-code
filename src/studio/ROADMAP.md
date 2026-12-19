@@ -1,0 +1,24 @@
+# studio ROADMAP
+
+qtcloud-code studio（`src/studio/`，Flutter Web）。当前版本 `0.1.0-alpha.1`：初始化工作台，提供代码生成 HTML 的只读预览（连接 provider，选择代码库/交付物/HTML 文件，iframe 渲染）。
+
+## v0.1.0：HTML 预览工作台
+
+### 做
+
+| 项 | 验收 |
+|:---|:-----|
+| 连接与选择 | 填服务地址与 `X-Qtcloud-Code-Token` 连接；列代码库、交付物与 HTML 文件并逐级选择 |
+| iframe 预览 | Web 端用 `iframe`（`srcdoc` + `sandbox="allow-scripts"`）渲染交付物 HTML；非 Web 平台给出占位 |
+| 部署与门禁 | `flutter analyze`、`flutter test`、`dart format` 全过；`studio/*` tag 构建 Web 版上传 `qtcloud-code-studio` 桶并刷新 CDN |
+
+### 不做
+
+- 不做代码编辑、写回、提交装配与对话；
+- 不做登录与令牌持久化；
+- 不做多文件相对资源解析（留给 provider v0.2.0 预览增强）。
+
+### 约束
+
+- 只经 provider 文件接口读取，不直连 OSS；
+- 凭据只存在当前会话，不进入 URL，不写入本地存储；iframe 不与主页面同源。

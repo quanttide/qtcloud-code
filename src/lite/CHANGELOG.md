@@ -4,6 +4,12 @@
 
 ## [未发布]
 
+### Added
+
+- HTML 预览页（`#preview` 或 `/preview`）：配置服务地址与 `X-Qtcloud-Code-Token` 后选择代码库、交付物与交付物内的 HTML 文件，通过 iframe（`srcdoc` + `sandbox="allow-scripts"`）渲染代码生成的页面；根路径的四层架构图保持不变
+- `src/api/codeClient.ts`：provider 代码库/交付物/文件读取与本地连接配置（`qtcloud-code-lite.connection`）
+- 测试补 `src/preview.test.tsx`（mock fetch 走通加载与 iframe 渲染）；修 `tests/architecture-source.test.ts` 中 qtdata 的 MCP 断言——`qtcloud-data` 已移除 `src/mcp-server`
+
 ### Changed
 
 - 组框内端位也恒排一行：删掉组内每行密度的分档与 resize 逻辑（perRowFor / usePerRow），并列从头到尾没有行差；整图宽度恒定，窄屏 1:1 横向滚动保字号；测试补「组内端位同 y」断言（每组逐个查）

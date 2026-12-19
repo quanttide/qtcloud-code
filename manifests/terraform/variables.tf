@@ -22,6 +22,18 @@ variable "lite_bucket_name" {
   default     = "qtcloud-code-lite"
 }
 
+variable "studio_bucket_name" {
+  description = "studio 部署的 OSS 桶名（与 deploy-studio.yml 保持一致）"
+  type        = string
+  default     = "qtcloud-code-studio"
+}
+
+variable "studio_cdn_domain" {
+  description = "studio CDN 加速域名"
+  type        = string
+  default     = "studio.code.cloud.quanttide.com"
+}
+
 variable "lite_cdn_domain" {
   description = "lite CDN 加速域名"
   type        = string
@@ -85,4 +97,10 @@ variable "fc_timeout" {
   description = "FC 函数超时（秒）"
   type        = number
   default     = 300
+}
+
+variable "pi_base_url" {
+  description = "qtcloud-pi 服务内网基址（QTCLOUD_PI_BASE_URL，FC 内网 HTTP 触发器），为空时不启用 assistant 接口"
+  type        = string
+  default     = ""
 }

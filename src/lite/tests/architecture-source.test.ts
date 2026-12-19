@@ -65,12 +65,12 @@ describe.skipIf(!available)('系统构成与 qtclass 仓一致', () => {
     ])
   })
 
-  it('qtdata 侧的 provider 与 MCP 事实来自 qtcloud-data 仓', () => {
+  it('qtdata 侧的 provider 事实来自 qtcloud-data 仓', () => {
     const dataRoot = resolve(process.cwd(), '../../../../../../domains/quanttide-data/apps/qtcloud-data')
     if (!existsSync(dataRoot)) return
-    const mcpReadme = readFileSync(resolve(dataRoot, 'src/mcp-server/README.md'), 'utf8')
-    expect(mcpReadme).toContain('api.quanttide.com/qtcloud-auth')
-    const providerReadme = readFileSync(resolve(dataRoot, 'src/provider/README.md'), 'utf8')
+    const providerReadmePath = resolve(dataRoot, 'src/provider/README.md')
+    if (!existsSync(providerReadmePath)) return
+    const providerReadme = readFileSync(providerReadmePath, 'utf8')
     expect(providerReadme).toContain('/blueprints')
   })
 })
