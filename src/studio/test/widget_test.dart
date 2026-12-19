@@ -34,10 +34,23 @@ class FakeCodeClient implements CodeClient {
 }
 
 void main() {
-  testWidgets('编程云工作台渲染标题与预览占位', (tester) async {
+  testWidgets('工作台首页有侧边导航，默认展示预览页', (tester) async {
     await tester.pumpWidget(const CodeStudioApp());
+    expect(find.text('编程云工作台'), findsOneWidget);
+    expect(find.text('预览'), findsOneWidget);
+    expect(find.text('架构'), findsOneWidget);
     expect(find.text('量潮编程云工作台 · HTML 预览'), findsOneWidget);
     expect(find.text('连接并加载'), findsOneWidget);
+  });
+
+  testWidgets('侧边导航切到架构页，展示架构图节点', (tester) async {
+    await tester.pumpWidget(const CodeStudioApp());
+    await tester.tap(find.text('架构'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('量潮课堂小程序'), findsOneWidget);
+    expect(find.text('公共 API 网关'), findsOneWidget);
+    expect(find.text('连接并加载'), findsNothing);
   });
 
   testWidgets('连接后加载代码库、交付物与 HTML 文件并展示预览', (tester) async {

@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
-import 'pages/preview_page.dart';
+import 'api/code_api.dart';
+import 'pages/studio_shell.dart';
 
 void main() {
   runApp(const CodeStudioApp());
 }
 
-/// 量潮编程云工作台：选择代码库与交付物，通过 iframe 渲染代码生成的 HTML。
+/// 量潮编程云工作台：侧边导航切换 HTML 预览与系统架构。
 class CodeStudioApp extends StatelessWidget {
-  const CodeStudioApp({super.key});
+  const CodeStudioApp({super.key, this.injectedClient});
+
+  final CodeClient? injectedClient;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +20,7 @@ class CodeStudioApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
       ),
-      home: const PreviewPage(),
+      home: StudioShell(injectedClient: injectedClient),
     );
   }
 }

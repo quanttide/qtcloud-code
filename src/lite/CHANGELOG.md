@@ -1,6 +1,19 @@
 # Changelog
 
-本 scope 为 `lite`（编程云只读展示站），版本号与 tag 由用户定；发布走 `lite/*` tag 触发 `deploy-lite.yml`。
+本 scope 为 `lite`（编程云轻量入口），版本号与 tag 由用户定；发布走 `lite/*` tag 触发 `deploy-lite.yml`。
+
+## [Unreleased]
+
+### Changed
+
+- 改为「助手」与「代码」两个页面（`#assistant` / `#code`，默认助手），顶部统一服务地址与令牌连接；原根路径架构图与 `#preview` 预览页下线重新实现
+- 「代码」页：按代码库 → 交付物 → 文件浏览，HTML 走 iframe（`srcdoc` + `sandbox="allow-scripts"`），其余文件按文本展示
+- 「助手」页：带代码库/交付物上下文调用 `/assistant/sessions/{sessionId}/messages`（SSE 流式回复），支持检查并写回交付物变更、释放/新建会话
+
+### Removed
+
+- 系统架构图契约、数据与渲染（已迁到 studio 的「架构」页）
+- 旧 HTML 预览页与架构图事实守卫测试
 
 ## [0.1.0-alpha.6] — 2026-12-19
 
