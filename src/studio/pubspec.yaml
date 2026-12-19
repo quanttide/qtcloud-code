@@ -1,7 +1,7 @@
 name: qtcloud_code_studio
 description: "量潮编程云工作台"
 publish_to: 'none'
-version: 0.1.0-alpha.1
+version: 0.1.0-alpha.2
 
 environment:
   sdk: ^3.12.2

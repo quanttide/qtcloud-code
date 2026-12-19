@@ -2,7 +2,7 @@
 
 本 scope 为 `lite`（编程云轻量入口），版本号与 tag 由用户定；发布走 `lite/*` tag 触发 `deploy-lite.yml`。
 
-## [Unreleased]
+## [0.1.0-alpha.7] — 2026-12-19
 
 ### Changed
 

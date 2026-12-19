@@ -2,7 +2,7 @@
 
 本 scope 为 `studio`（编程云工作台），版本号与 tag 由用户定；发布走 `studio/*` tag。
 
-## [Unreleased]
+## [0.1.0-alpha.2] — 2026-12-19
 
 ### Added
 
