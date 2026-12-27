@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.0-alpha.4] - 2026-12-27
+
+### Changed
+
+- **破坏性**：鉴权从静态共享令牌改为身份云服务 JWT：业务接口须带 `Authorization: Bearer <服务令牌>`，本地验签（`internal/auth`，依赖 `quanttide-auth-toolkit` 的 `tokenverify`），校验 `iss`（默认 `https://api.quanttide.com/qtcloud-auth`）、`aud`（`qtcloud-code`）与 scope（`code:provider`）；凭据缺失或无效回 `401`，scope 不足回 `403`
+- 移除 `QTCLOUD_CODE_TOKEN`、`X-Qtcloud-Code-Token` 与代码库／契约／assistant 三处共享令牌校验；改配 `QTCLOUD_CODE_AUTH_JWKS_URL`／`_PUBLIC_KEY`／`_PUBLIC_KEY_FILE`／`_ISSUER`／`_AUDIENCE`／`_SCOPE`，未配置时不挂载业务路由
+
 ## [0.1.0-alpha.3] - 2026-12-27
 
 ### Changed
