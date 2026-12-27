@@ -2,6 +2,13 @@
 
 本 scope 为 `lite`（编程云轻量入口），版本号与 tag 由用户定；发布走 `lite/*` tag 触发 `deploy-lite.yml`。
 
+## [0.1.0-alpha.8] — 2026-12-27
+
+### Changed
+
+- **破坏性**：访问凭据从手工填 `X-Qtcloud-Code-Token` 改为身份云登录（`react-quanttide-auth` + `quanttide-auth`，账号密码换访问令牌，请求带 `Authorization: Bearer`）；「连接」与本地配置只保存服务地址，令牌由身份云客户端保存
+- 接口客户端请求头由 `X-Qtcloud-Code-Token` 改为 `Authorization: Bearer`
+
 ## [0.1.0-alpha.7] — 2026-12-19
 
 ### Changed

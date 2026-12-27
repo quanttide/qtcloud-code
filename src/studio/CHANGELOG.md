@@ -2,6 +2,13 @@
 
 本 scope 为 `studio`（编程云工作台），版本号与 tag 由用户定；发布走 `studio/*` tag。
 
+## [0.1.0-alpha.3] — 2026-12-27
+
+### Changed
+
+- **破坏性**：预览页的「访问令牌」输入改为身份云登录（账号密码 `POST /oauth/token` 换访问令牌，请求带 `Authorization: Bearer`）；令牌只在当前会话内存
+- 新增 `lib/auth/auth_api.dart`（`AuthApi` 登录与错误本地化：凭据不通过、账号停用、服务唤醒提示）与测试
+
 ## [0.1.0-alpha.2] — 2026-12-19
 
 ### Added
