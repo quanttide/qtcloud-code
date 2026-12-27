@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.0-alpha.2] - 2026-12-27
+
+### Added
+
+- 代码库契约 API：`GET`/`PUT`/`DELETE` `/codebases/{codebase}/contract`，契约正本存对象键 `codebases/<代码库>/contract.yaml`；GET 回 YAML 原文并带 `ETag`、`Last-Modified`（未写 404）；PUT 原样存（上限 1 MiB，空正文或非合法 YAML 回 400，支持 `If-Match` 乐观锁、冲突 409 `etag_mismatch`）；DELETE 幂等 204；删代码库连带删契约
+
 ## [0.1.0-alpha.1] - 2026-12-19
 
 ### Added
