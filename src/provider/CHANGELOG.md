@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.0-alpha.3] - 2026-12-27
+
+### Changed
+
+- **破坏性**：契约 API 改为系统级独立接口 `GET`/`PUT`/`DELETE` `/contract`（不再挂 `/codebases/{codebase}/contract`）；契约正本从 `codebases/<代码库>/contract.yaml` 移到对象键 `contract.yaml`（桶根，全服务一份），`PUT` 响应去 `codebase` 字段
+
 ## [0.1.0-alpha.2] - 2026-12-27
 
 ### Added
