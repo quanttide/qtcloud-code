@@ -2,7 +2,7 @@
 
 量潮编程云的工作台（Flutter Web），左侧为侧边导航栏，右侧切页：
 
-- 预览：配置服务地址与 `X-Qtcloud-Code-Token`，选择代码库、交付物与交付物内的 HTML 文件，通过 iframe（`srcdoc` + `sandbox="allow-scripts"`）渲染；
+- 预览：用身份云账号登录（`POST /oauth/token` 账号密码换访问令牌，请求带 `Authorization: Bearer`）、填服务地址，选择代码库、交付物与交付物内的 HTML 文件，通过 iframe（`srcdoc` + `sandbox="allow-scripts"`）渲染；
 - 架构：只靠分层表达的四层系统架构图（谁在用 → 从哪进 → 谁在干活 → 背后靠谁），内容为从 Lite 迁入的量潮四条业务线架构图。
 
 - 构建：`flutter build web --release`
@@ -23,4 +23,4 @@
 ## 边界
 
 - 只读展示代码生成的 HTML 与系统架构图，不提供编辑、写回、提交装配与登录；
-- 令牌与连接配置只存在当前会话，不落本地存储；iframe 不与主页面同源，生成的页面读不到本页凭据。
+- 访问令牌与连接配置只存在当前会话内存，不落本地存储；iframe 不与主页面同源，生成的页面读不到本页凭据。

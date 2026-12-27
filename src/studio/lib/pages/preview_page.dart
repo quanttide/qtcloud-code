@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/code_api.dart';
+import '../auth/auth_api.dart';
 import '../iframe/iframe_frame.dart';
 
 class PreviewPage extends StatefulWidget {
@@ -14,8 +15,12 @@ class PreviewPage extends StatefulWidget {
 
 class _PreviewPageState extends State<PreviewPage> {
   late final TextEditingController _baseController;
-  late final TextEditingController _tokenController;
+  late final TextEditingController _accountController;
+  late final TextEditingController _passwordController;
   CodeClient? _client;
+  AuthSession? _session;
+  String _authError = '';
+  bool _loggingIn = false;
 
   List<Codebase> _codebases = const [];
   List<Deliverable> _deliverables = const [];
@@ -31,15 +36,45 @@ class _PreviewPageState extends State<PreviewPage> {
   void initState() {
     super.initState();
     _baseController = TextEditingController(text: defaultApiBase);
-    _tokenController = TextEditingController();
+    _accountController = TextEditingController();
+    _passwordController = TextEditingController();
   }
 
   @override
   void dispose() {
     _baseController.dispose();
-    _tokenController.dispose();
+    _accountController.dispose();
+    _passwordController.dispose();
     _client?.close();
     super.dispose();
+  }
+
+  Future<void> _login() async {
+    setState(() {
+      _authError = '';
+      _loggingIn = true;
+    });
+    final api = AuthApi();
+    try {
+      final session = await api.login(
+        _accountController.text,
+        _passwordController.text,
+      );
+      if (!mounted) return;
+      setState(() {
+        _session = session;
+        _passwordController.clear();
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(
+        () =>
+            _authError = error is AuthException ? error.message : '登录失败，请稍后重试',
+      );
+    } finally {
+      api.close();
+      if (mounted) setState(() => _loggingIn = false);
+    }
   }
 
   void _setClient(CodeClient client) {
@@ -48,12 +83,14 @@ class _PreviewPageState extends State<PreviewPage> {
   }
 
   Future<void> _connect() async {
+    final injected = widget.injectedClient;
+    if (injected == null && _session == null) {
+      setState(() => _error = '请先用身份云账号登录');
+      return;
+    }
     final client =
-        widget.injectedClient ??
-        HttpCodeClient(
-          baseUrl: _baseController.text,
-          token: _tokenController.text,
-        );
+        injected ??
+        HttpCodeClient(baseUrl: _baseController.text, token: _session!.token);
     _setClient(client);
     setState(() {
       _error = '';
@@ -174,18 +211,41 @@ class _PreviewPageState extends State<PreviewPage> {
                     ),
                   ),
                 ),
-                SizedBox(
-                  width: 260,
-                  child: TextField(
-                    controller: _tokenController,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: '访问令牌',
-                      border: OutlineInputBorder(),
-                      isDense: true,
+                if (_session == null) ...[
+                  SizedBox(
+                    width: 220,
+                    child: TextField(
+                      controller: _accountController,
+                      decoration: const InputDecoration(
+                        labelText: '身份云账号',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
                     ),
                   ),
-                ),
+                  SizedBox(
+                    width: 220,
+                    child: TextField(
+                      controller: _passwordController,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: '身份云密码',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: _loggingIn ? null : _login,
+                    child: Text(_loggingIn ? '登录中…' : '登录'),
+                  ),
+                ] else ...[
+                  Center(child: Text('已登录身份云：${_session!.username}')),
+                  TextButton(
+                    onPressed: () => setState(() => _session = null),
+                    child: const Text('退出登录'),
+                  ),
+                ],
                 FilledButton(
                   onPressed: _loading ? null : _connect,
                   child: Text(_loading ? '加载中…' : '连接并加载'),
@@ -239,6 +299,13 @@ class _PreviewPageState extends State<PreviewPage> {
               const SizedBox(height: 12),
               Text(
                 _error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            if (_authError.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                _authError,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],

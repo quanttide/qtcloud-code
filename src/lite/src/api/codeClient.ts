@@ -4,7 +4,7 @@ const CONFIG_KEY = 'qtcloud-code-lite.connection'
 
 export type ConnectionConfig = {
   baseUrl: string
-  token: string
+  token: string // 身份云访问令牌（Bearer）
 }
 
 export type Codebase = {
@@ -84,7 +84,7 @@ export function loadConfig(): ConnectionConfig {
         const parsed = JSON.parse(raw) as Partial<ConnectionConfig>
         return {
           baseUrl: normalizeBaseUrl(parsed.baseUrl ?? DEFAULT_BASE_URL),
-          token: parsed.token ?? '',
+          token: '',
         }
       }
     } catch {
@@ -95,10 +95,8 @@ export function loadConfig(): ConnectionConfig {
 }
 
 export function saveConfig(config: ConnectionConfig): void {
-  const next = {
-    baseUrl: normalizeBaseUrl(config.baseUrl),
-    token: config.token.trim(),
-  }
+  // 只落服务地址；访问令牌由身份云客户端（quanttide-auth）自己保存
+  const next = { baseUrl: normalizeBaseUrl(config.baseUrl) }
   const store = storage()
   if (store) {
     try {
@@ -115,7 +113,7 @@ function apiUrl(config: ConnectionConfig, path: string): string {
 
 function headersOf(config: ConnectionConfig, accept = 'application/json'): Record<string, string> {
   const headers: Record<string, string> = { Accept: accept }
-  if (config.token) headers['X-Qtcloud-Code-Token'] = config.token
+  if (config.token) headers['Authorization'] = `Bearer ${config.token}`
   return headers
 }
 

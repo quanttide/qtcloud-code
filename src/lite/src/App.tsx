@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
+import { AuthError, WAKING_HINT, useAuth } from 'react-quanttide-auth'
 import { loadConfig, normalizeBaseUrl, saveConfig } from './api/codeClient'
-import type { ConnectionConfig } from './api/codeClient'
 import AssistantPage from './pages/AssistantPage'
 import CodePage from './pages/CodePage'
 
@@ -12,10 +12,14 @@ function pageFromHash(): PageKey {
 }
 
 export default function App() {
+  const auth = useAuth()
   const [page, setPage] = useState<PageKey>(pageFromHash)
-  const [config, setConfig] = useState<ConnectionConfig>(() => loadConfig())
-  const [baseUrl, setBaseUrl] = useState(config.baseUrl)
-  const [token, setToken] = useState(config.token)
+  const [savedBaseUrl, setSavedBaseUrl] = useState(() => loadConfig().baseUrl)
+  const [baseUrl, setBaseUrl] = useState(savedBaseUrl)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [loginError, setLoginError] = useState('')
+  const [loggingIn, setLoggingIn] = useState(false)
 
   useEffect(() => {
     const onHashChange = () => setPage(pageFromHash())
@@ -29,15 +33,30 @@ export default function App() {
   }
 
   const connect = () => {
-    const next: ConnectionConfig = {
-      baseUrl: normalizeBaseUrl(baseUrl),
-      token: token.trim(),
-    }
-    saveConfig(next)
-    setConfig(next)
-    setBaseUrl(next.baseUrl)
-    setToken(next.token)
+    const nextBaseUrl = normalizeBaseUrl(baseUrl)
+    saveConfig({ baseUrl: nextBaseUrl, token: '' })
+    setSavedBaseUrl(nextBaseUrl)
+    setBaseUrl(nextBaseUrl)
   }
+
+  const login = async () => {
+    setLoggingIn(true)
+    setLoginError('')
+    try {
+      await auth.login(username.trim(), password)
+      setPassword('')
+    } catch (err) {
+      if (err instanceof AuthError) {
+        setLoginError(err.waking ? WAKING_HINT : err.message)
+      } else {
+        setLoginError('登录失败，请稍后重试')
+      }
+    } finally {
+      setLoggingIn(false)
+    }
+  }
+
+  const config = { baseUrl: savedBaseUrl, token: auth.token ?? '' }
 
   return (
     <div className="liteApp">
@@ -72,19 +91,43 @@ export default function App() {
             placeholder="https://api.quanttide.com/qtcloud-code"
           />
         </label>
-        <label>
-          访问令牌
-          <input
-            type="password"
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-            placeholder="X-Qtcloud-Code-Token"
-          />
-        </label>
         <button type="button" onClick={connect}>
           连接
         </button>
       </section>
+
+      {auth.token ? (
+        <section className="connectionBar" aria-label="登录状态">
+          <span>已登录身份云{auth.info?.nickname || auth.info?.username ? `：${auth.info?.nickname || auth.info?.username}` : ''}</span>
+          <button type="button" onClick={() => auth.logout()}>
+            退出登录
+          </button>
+        </section>
+      ) : (
+        <section className="connectionBar" aria-label="身份云登录">
+          <label>
+            账号
+            <input
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              placeholder="身份云账号"
+            />
+          </label>
+          <label>
+            密码
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="身份云密码"
+            />
+          </label>
+          <button type="button" disabled={loggingIn} onClick={login}>
+            {loggingIn ? '登录中…' : '登录'}
+          </button>
+          {loginError ? <span role="alert">{loginError}</span> : null}
+        </section>
+      )}
 
       <main className="liteMain">
         {page === 'assistant' ? <AssistantPage config={config} /> : <CodePage config={config} />}
