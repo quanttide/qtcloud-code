@@ -49,7 +49,10 @@ go run ./cmd/server
 | POST | `/codebases` | 创建代码库：请求体 `name`、`title`（必填）、`description`、`target`（可选）；重名回 `409` |
 | GET | `/codebases/{codebase}` | 读取代码库 |
 | PATCH | `/codebases/{codebase}` | 更新 `title`、`description` 或 `target`；`name` 不可改 |
-| DELETE | `/codebases/{codebase}` | 删除代码库及其下全部交付物与文件 |
+| DELETE | `/codebases/{codebase}` | 删除代码库及其下全部交付物与文件（连带契约） |
+| GET | `/codebases/{codebase}/contract` | 读取代码库契约（YAML 原文）；响应头带 `ETag` 与 `Last-Modified`；未写契约回 `404 not_found` |
+| PUT | `/codebases/{codebase}/contract` | 写入代码库契约（YAML 原文，最大 1 MiB）；空正文或非法 YAML 回 `400 invalid_request`，超限回 `413 payload_too_large`；支持 `If-Match` 乐观锁，冲突回 `409 etag_mismatch`；返回 `{codebase, size, etag, updated_at}` |
+| DELETE | `/codebases/{codebase}/contract` | 删除代码库契约（幂等，回 `204`） |
 | GET | `/codebases/{codebase}/deliverables` | 列出交付物，按创建时间升序 |
 | POST | `/codebases/{codebase}/deliverables` | 创建交付物：请求体 `title`（必填）、`summary`、`base`、`target`（可选，target 缺省继承代码库）；新建状态为 `draft` |
 | GET | `/codebases/{codebase}/deliverables/{deliverable}` | 读取交付物 |
@@ -73,6 +76,7 @@ go run ./cmd/server
 <数据根目录或桶>/
 ├── metadata.json                                                     只登记本 provider 的代码库
 ├── codebases/<代码库>.json                                            代码库
+├── codebases/<代码库>/contract.yaml                                   代码库契约（YAML 正本，每代码库一份）
 ├── codebases/<代码库>/deliverables/<交付物>.json                        交付物
 ├── codebases/<代码库>/deliverables/<交付物>/files/<路径>                交付物文件正文
 └── assistant/sessions/<会话>.json                                    会话对应的 pi Agent 与同步状态

@@ -20,6 +20,7 @@ qtcloud-code provider（`src/provider/`，Go）。代码生产域服务端：生
 | HTML 渲染配合 | Lite 与 Studio 通过文件接口读取交付物 HTML | 客户端取 `.html` 文件正文后在 iframe 中渲染（沙箱限制脚本来源），可切换交付物与 HTML 文件；不新增公开预览路由，凭据不进入 URL |
 | 存储与部署 | `internal/store`、`manifests/terraform/provider.tf`、`deploy-provider.yml` | file（开发）与 oss（生产）驱动行为一致；FC 挂平台 VPC 访问 qtcloud-pi 内网触发器并注入 `QTCLOUD_PI_BASE_URL`；私有桶 `qtcloud-code-provider`；推 `provider/**` tag 后构建镜像、terraform apply、回读 `/healthz` |
 | 文档与发布 | `README.md`、`CHANGELOG.md`、`ROADMAP.md` | 接口表、数据布局与环境变量与实现一致；先发 pre-release 验证链路，正式版由人类确认 |
+| 代码库契约 | `/codebases/{codebase}/contract`（GET / PUT / DELETE）与对象键 `codebases/<代码库>/contract.yaml` | GET 回 YAML 原文并带 `ETag`、`Last-Modified`，未写 404；PUT 原样存、空正文与非法 YAML 400、超 1 MiB 413、`If-Match` 冲突 409 `etag_mismatch`；DELETE 幂等 204；删代码库连带删契约 |
 
 ### 不做
 
