@@ -22,7 +22,7 @@ terraform init \
 
 - 基础设施：`terraform apply`（`provider.tf`，与 site/lite 共用状态 key `qtcloud-code/terraform.tfstate`）
 - 构建上传：`.github/workflows/deploy-provider.yml`（推送 tag `provider/*` 触发 → go vet/test → 构建镜像推 ACR → terraform apply -target → 回读 `/healthz`）
-- 环境变量：`QTCLOUD_CODE_STORE_DRIVER=oss`、`QTCLOUD_CODE_STORE_PATH=qtcloud-code-provider`、`QTCLOUD_CODE_OSS_*`（AK/SK 由 workflow 从 org secrets 注入，明文落 tfstate）、`QTCLOUD_CODE_TOKEN`（仓库 secret，调用方放在 `X-Qtcloud-Code-Token` 头）
+- 环境变量：`QTCLOUD_CODE_STORE_DRIVER=oss`、`QTCLOUD_CODE_STORE_PATH=qtcloud-code-provider`、`QTCLOUD_CODE_OSS_*`（AK/SK 由 workflow 从 org secrets 注入，明文落 tfstate）、`QTCLOUD_CODE_AUTH_JWKS_URL`（默认 `https://api.quanttide.com/qtcloud-auth/jwks`，用于验身份云服务 JWT）
 - 当前骨架不调用 qtcloud-pi、未挂 VPC；接入 assistant 与 pi 时再读取 `quanttide-platform/terraform.tfstate` 的 VPC、交换机与安全组
 
 ## 证书

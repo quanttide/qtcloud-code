@@ -1,6 +1,6 @@
 // Package contract 提供编程云的系统级契约 API（全服务共用一份 YAML 正本）。
 //
-// 端点（须带 X-Qtcloud-Code-Token 头；令牌来自 QTCLOUD_CODE_TOKEN）：
+// 端点（须带 Authorization: Bearer <身份云服务令牌>，见 internal/auth）：
 //
 //	GET    /contract   读取契约（YAML 原文，带 ETag 与 Last-Modified）
 //	PUT    /contract   写入契约（YAML 原文，支持 If-Match 乐观锁）
@@ -12,7 +12,6 @@ package contract
 
 import (
 	"bytes"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/quanttide/qtcloud-code-provider/internal/auth"
 	"github.com/quanttide/qtcloud-code-provider/internal/store"
 	"gopkg.in/yaml.v3"
 )
@@ -28,7 +28,6 @@ import (
 const (
 	maxContractBytes = 1 << 20
 	contractKey      = "contract.yaml"
-	tokenHeader      = "X-Qtcloud-Code-Token"
 )
 
 // Contract 是契约的元信息；正文通过 GET /contract 读取（YAML 原文）。
@@ -40,30 +39,18 @@ type Contract struct {
 
 // Handler 是系统级契约端点的 HTTP 处理器。
 type Handler struct {
-	st    store.Store
-	token string
+	st store.Store
+	a  *auth.Authenticator
 }
 
 // NewHandler 构造处理器。
-func NewHandler(st store.Store, token string) *Handler {
-	return &Handler{st: st, token: token}
+func NewHandler(st store.Store, a *auth.Authenticator) *Handler {
+	return &Handler{st: st, a: a}
 }
 
 // Register 挂载契约路由。
 func (h *Handler) Register(mux *http.ServeMux) {
-	mux.Handle("/contract", h.requireToken(http.HandlerFunc(h.dispatch)))
-}
-
-func (h *Handler) requireToken(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		got := r.Header.Get(tokenHeader)
-		want := h.token
-		if want == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-			writeError(w, http.StatusForbidden, "forbidden", "系统接口令牌无效")
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+	mux.Handle("/contract", h.a.Require(http.HandlerFunc(h.dispatch)))
 }
 
 func (h *Handler) dispatch(w http.ResponseWriter, r *http.Request) {

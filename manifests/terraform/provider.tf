@@ -61,7 +61,7 @@ module "provider" {
     QTCLOUD_CODE_OSS_ENDPOINT          = var.oss_endpoint
     QTCLOUD_CODE_OSS_ACCESS_KEY_ID     = var.oss_access_key_id
     QTCLOUD_CODE_OSS_ACCESS_KEY_SECRET = var.oss_access_key_secret
-    QTCLOUD_CODE_TOKEN                 = var.code_token
+    QTCLOUD_CODE_AUTH_JWKS_URL         = var.auth_jwks_url
     QTCLOUD_PI_BASE_URL                = var.pi_base_url
   }
 }

@@ -10,12 +10,13 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/quanttide/qtcloud-code-provider/internal/auth/authtest"
 	"github.com/quanttide/qtcloud-code-provider/internal/codebase"
 	"github.com/quanttide/qtcloud-code-provider/internal/pi"
 	"github.com/quanttide/qtcloud-code-provider/internal/store"
 )
 
-const testToken = "test-code-token"
+var testBearer string
 
 type piState struct {
 	mu       sync.Mutex
@@ -114,15 +115,17 @@ func newAssistantEnv(t *testing.T) (*http.ServeMux, *store.FileStore, *piState) 
 	t.Cleanup(piServer.Close)
 
 	mux := http.NewServeMux()
-	codebase.NewHandler(st, testToken).Register(mux)
-	NewHandler(st, pi.NewClient(pi.Config{BaseURL: piServer.URL}), testToken).Register(mux)
+	a, token := authtest.New(t)
+	testBearer = token
+	codebase.NewHandler(st, a).Register(mux)
+	NewHandler(st, pi.NewClient(pi.Config{BaseURL: piServer.URL}), a).Register(mux)
 	return mux, st, state
 }
 
 func do(mux *http.ServeMux, method, target, body string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Qtcloud-Code-Token", testToken)
+	req.Header.Set("Authorization", "Bearer "+testBearer)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	return rec
@@ -154,13 +157,13 @@ func TestAssistantTokenRequired(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/assistant/sessions/s1/messages", strings.NewReader(`{"message":"hi"}`))
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
-	assertStatus(t, rec, http.StatusForbidden)
+	assertStatus(t, rec, http.StatusUnauthorized)
 
 	req = httptest.NewRequest(http.MethodPost, "/assistant/sessions/s1/messages", strings.NewReader(`{"message":"hi"}`))
-	req.Header.Set("X-Qtcloud-Code-Token", "wrong")
+	req.Header.Set("Authorization", "Bearer wrong")
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
-	assertStatus(t, rec, http.StatusForbidden)
+	assertStatus(t, rec, http.StatusUnauthorized)
 }
 
 func TestAssistantDeliverableFlow(t *testing.T) {

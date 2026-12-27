@@ -7,10 +7,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/quanttide/qtcloud-code-provider/internal/auth/authtest"
 	"github.com/quanttide/qtcloud-code-provider/internal/store"
 )
 
-const testToken = "test-code-token"
+var testBearer string
 
 func newMux(t *testing.T) (*http.ServeMux, *store.FileStore) {
 	t.Helper()
@@ -22,14 +23,16 @@ func newMux(t *testing.T) (*http.ServeMux, *store.FileStore) {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
-	NewHandler(st, testToken).Register(mux)
+	a, token := authtest.New(t)
+	testBearer = token
+	NewHandler(st, a).Register(mux)
 	return mux, st
 }
 
 func do(mux *http.ServeMux, method, target, body string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Qtcloud-Code-Token", testToken)
+	req.Header.Set("Authorization", "Bearer "+testBearer)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	return rec
@@ -37,7 +40,7 @@ func do(mux *http.ServeMux, method, target, body string) *httptest.ResponseRecor
 
 func doRaw(mux *http.ServeMux, method, target, body string, headers map[string]string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
-	req.Header.Set("X-Qtcloud-Code-Token", testToken)
+	req.Header.Set("Authorization", "Bearer "+testBearer)
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
@@ -52,16 +55,16 @@ func TestTokenRequired(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/codebases", nil)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("无令牌 = %d, want 403", rec.Code)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("无凭据 = %d, want 401", rec.Code)
 	}
 
 	req = httptest.NewRequest(http.MethodGet, "/codebases", nil)
-	req.Header.Set("X-Qtcloud-Code-Token", "wrong")
+	req.Header.Set("Authorization", "Bearer wrong")
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("错误令牌 = %d, want 403", rec.Code)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("错误凭据 = %d, want 401", rec.Code)
 	}
 
 	req = httptest.NewRequest(http.MethodGet, "/healthz", nil)

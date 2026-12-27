@@ -26,12 +26,11 @@
 // 对象键：codebases/<代码库>.json、
 // codebases/<代码库>/deliverables/<交付物>.json 与
 // codebases/<代码库>/deliverables/<交付物>/files/<路径>。
-// 所有业务接口须带 X-Qtcloud-Code-Token 头；令牌来自 QTCLOUD_CODE_TOKEN。
+// 所有业务接口须带 Authorization: Bearer <身份云服务令牌>（见 internal/auth）。
 package codebase
 
 import (
 	"crypto/rand"
-	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -43,6 +42,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/quanttide/qtcloud-code-provider/internal/auth"
 	"github.com/quanttide/qtcloud-code-provider/internal/store"
 )
 
@@ -51,7 +51,6 @@ const (
 	metadataKey      = "metadata.json"
 	metadataSchema   = "qtcloud.code/1"
 	metadataPathRule = "codebases/<代码库>/deliverables/<交付物>/files/<路径>"
-	tokenHeader      = "X-Qtcloud-Code-Token"
 
 	statusDraft     = "draft"
 	statusSubmitted = "submitted"
@@ -107,14 +106,14 @@ type codeMetadata struct {
 
 // Handler 是代码库与交付物端点的 HTTP 处理器。
 type Handler struct {
-	st    store.Store
-	token string
-	now   func() time.Time
+	st  store.Store
+	a   *auth.Authenticator
+	now func() time.Time
 }
 
 // NewHandler 构造处理器。
-func NewHandler(st store.Store, token string) *Handler {
-	return &Handler{st: st, token: token, now: time.Now}
+func NewHandler(st store.Store, a *auth.Authenticator) *Handler {
+	return &Handler{st: st, a: a, now: time.Now}
 }
 
 // Register 挂载代码库、交付物与文件路由。
@@ -137,21 +136,9 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	sub.HandleFunc("PUT /codebases/{codebase}/deliverables/{deliverable}/files/{path...}", h.putFile)
 	sub.HandleFunc("DELETE /codebases/{codebase}/deliverables/{deliverable}/files/{path...}", h.deleteFile)
 
-	mux.Handle("/metadata", h.requireToken(sub))
-	mux.Handle("/codebases", h.requireToken(sub))
-	mux.Handle("/codebases/", h.requireToken(sub))
-}
-
-func (h *Handler) requireToken(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		got := r.Header.Get(tokenHeader)
-		want := h.token
-		if want == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-			writeError(w, http.StatusForbidden, "forbidden", "代码库接口令牌无效")
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+	mux.Handle("/metadata", h.a.Require(sub))
+	mux.Handle("/codebases", h.a.Require(sub))
+	mux.Handle("/codebases/", h.a.Require(sub))
 }
 
 func codebaseKey(name string) string {

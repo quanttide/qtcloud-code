@@ -12,9 +12,9 @@
 // codebases/<代码库>/deliverables/<交付物>/files/<路径>；
 // 系统级契约正本键：contract.yaml；会话状态键：assistant/sessions/<会话>.json。
 //
-// 代码库、契约与 assistant 接口须带 X-Qtcloud-Code-Token 头，令牌来自 QTCLOUD_CODE_TOKEN；
-// 未配置令牌时不挂载这些路由（失败关闭）。assistant 接口需要 QTCLOUD_PI_BASE_URL
-// 指向 qtcloud-pi，未配置时只挂载代码库接口。
+// 代码库、契约与 assistant 接口须带 Authorization: Bearer <身份云服务令牌>，
+// 校验配置见 internal/auth（QTCLOUD_CODE_AUTH_*）。未配置鉴权时不挂载这些路由（失败关闭）。
+// assistant 接口需要 QTCLOUD_PI_BASE_URL 指向 qtcloud-pi，未配置时只挂载代码库与契约接口。
 package main
 
 import (
@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/quanttide/qtcloud-code-provider/internal/assistant"
+	"github.com/quanttide/qtcloud-code-provider/internal/auth"
 	"github.com/quanttide/qtcloud-code-provider/internal/codebase"
 	"github.com/quanttide/qtcloud-code-provider/internal/contract"
 	"github.com/quanttide/qtcloud-code-provider/internal/pi"
@@ -75,21 +76,32 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"status":"ok","driver":"` + driver + `"}` + "\n"))
 	})
-	if token := os.Getenv("QTCLOUD_CODE_TOKEN"); token != "" {
-		codebase.NewHandler(st, token).Register(mux)
-		contract.NewHandler(st, token).Register(mux)
+	authn, err := auth.New(auth.Config{
+		JWKSURL:          os.Getenv("QTCLOUD_CODE_AUTH_JWKS_URL"),
+		PublicKeyPEM:     os.Getenv("QTCLOUD_CODE_AUTH_PUBLIC_KEY"),
+		PublicKeyPEMFile: os.Getenv("QTCLOUD_CODE_AUTH_PUBLIC_KEY_FILE"),
+		ServiceIssuer:    os.Getenv("QTCLOUD_CODE_AUTH_ISSUER"),
+		ServiceAudience:  os.Getenv("QTCLOUD_CODE_AUTH_AUDIENCE"),
+		ServiceScope:     os.Getenv("QTCLOUD_CODE_AUTH_SCOPE"),
+	})
+	if err != nil {
+		log.Fatalf("auth: %v", err)
+	}
+	if authn != nil {
+		codebase.NewHandler(st, authn).Register(mux)
+		contract.NewHandler(st, authn).Register(mux)
 		piClient := pi.NewClient(pi.Config{
 			BaseURL:        env("QTCLOUD_PI_BASE_URL", ""),
 			CreateTimeout:  envDuration("QTCLOUD_PI_CREATE_TIMEOUT_SECONDS", 180*time.Second),
 			RequestTimeout: envDuration("QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS", 30*time.Second),
 		})
 		if piClient != nil {
-			assistant.NewHandler(st, piClient, token).Register(mux)
+			assistant.NewHandler(st, piClient, authn).Register(mux)
 		} else {
 			log.Printf("qtcloud-code-provider: QTCLOUD_PI_BASE_URL 未配置，assistant 接口未启用")
 		}
 	} else {
-		log.Printf("qtcloud-code-provider: QTCLOUD_CODE_TOKEN 未配置，业务接口未启用")
+		log.Printf("qtcloud-code-provider: 未配置 QTCLOUD_CODE_AUTH_*，代码库、契约与 assistant 接口未启用")
 	}
 
 	log.Printf("qtcloud-code-provider starting on %s (store driver=%s path=%s)", addr, driver, path)

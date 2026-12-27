@@ -9,7 +9,7 @@
 LISTEN_ADDR=:8080 \
 QTCLOUD_CODE_STORE_DRIVER=file \
 QTCLOUD_CODE_STORE_PATH=data \
-QTCLOUD_CODE_TOKEN=dev-code-token \
+QTCLOUD_CODE_AUTH_JWKS_URL=https://api.quanttide.com/qtcloud-auth/jwks \
 QTCLOUD_PI_BASE_URL=https://<qtcloud-pi-fc-intranet-url> \
 go run ./cmd/server
 
@@ -20,7 +20,7 @@ QTCLOUD_CODE_STORE_PATH=qtcloud-code-provider \
 QTCLOUD_CODE_OSS_ENDPOINT=oss-cn-hangzhou.aliyuncs.com \
 QTCLOUD_CODE_OSS_ACCESS_KEY_ID=... \
 QTCLOUD_CODE_OSS_ACCESS_KEY_SECRET=... \
-QTCLOUD_CODE_TOKEN=... \
+QTCLOUD_CODE_AUTH_JWKS_URL=https://api.quanttide.com/qtcloud-auth/jwks \
 QTCLOUD_PI_BASE_URL=... \
 go run ./cmd/server
 ```
@@ -32,14 +32,18 @@ go run ./cmd/server
 | `QTCLOUD_CODE_STORE_PATH` | `data`（file）/ 必填（oss） | file 驱动是本地目录，oss 驱动是桶名 |
 | `QTCLOUD_CODE_OSS_ENDPOINT` | `oss-cn-hangzhou.aliyuncs.com` | oss 驱动端点 |
 | `QTCLOUD_CODE_OSS_ACCESS_KEY_ID` / `_SECRET` | 无 | oss 驱动凭据 |
-| `QTCLOUD_CODE_TOKEN` | 无 | 业务接口令牌，调用方放在 `X-Qtcloud-Code-Token` 头；未配置时不挂载业务路由 |
+| `QTCLOUD_CODE_AUTH_JWKS_URL` | 无（生产由 terraform 注入 `https://api.quanttide.com/qtcloud-auth/jwks`） | qtcloud-auth 的 JWKS 地址，用于验服务 JWT |
+| `QTCLOUD_CODE_AUTH_PUBLIC_KEY` / `QTCLOUD_CODE_AUTH_PUBLIC_KEY_FILE` | 无 | 静态公钥（PEM 内容 / 文件），与 JWKS 二选一 |
+| `QTCLOUD_CODE_AUTH_ISSUER` | `https://api.quanttide.com/qtcloud-auth` | 服务令牌的 `iss` |
+| `QTCLOUD_CODE_AUTH_AUDIENCE` | `qtcloud-code` | 服务令牌的 `aud` |
+| `QTCLOUD_CODE_AUTH_SCOPE` | `code:provider` | 服务令牌必含的 scope |
 | `QTCLOUD_PI_BASE_URL` | 无 | qtcloud-pi 服务内网基址（FC 内网 HTTP 触发器）；为空时只挂载代码库接口，assistant 接口不启用 |
 | `QTCLOUD_PI_CREATE_TIMEOUT_SECONDS` | `180` | 创建 Agent 超时（秒） |
 | `QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS` | `30` | 普通 Pi 请求超时（秒），SSE 消息不受此限制 |
 
 ## 接口
 
-`/healthz` 公开；其余接口须带 `X-Qtcloud-Code-Token` 头。
+`/healthz` 公开；其余接口须带 `Authorization: Bearer <身份云服务令牌>`（`aud` 为 `qtcloud-code`，scope 含 `code:provider`；本地验签，配置见 `internal/auth`）。凭据缺失或无效回 `401`，scope 不足回 `403`；未配置 `QTCLOUD_CODE_AUTH_*` 时不挂载业务路由。
 
 | 方法 | 路径 | 行为 |
 |:-----|:-----|:-----|
@@ -87,7 +91,7 @@ go run ./cmd/server
 ## 待补
 
 - 提交 qtcloud-devops 装配：交付物交给 devops 入库、构建与发布，结果回写 `assembled` / `rejected` 的交接协议尚未实现；
-- 鉴权目前只有共享令牌 `X-Qtcloud-Code-Token`，未接身份云 JWT 与租户；
+- 鉴权只认身份云服务账号令牌（`code:provider`），用户 JWT、租户与角色尚未接入；
 - `Idempotency-Key` 尚未实现；
 - 文件版本历史与差异比较尚未实现（历史以 devops 的 git 为准）；
 - Lite 与 Studio 预览暂按单文件 HTML 渲染，跨文件相对资源尚未统一处理。

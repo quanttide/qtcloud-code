@@ -86,11 +86,10 @@ variable "oss_access_key_secret" {
   default     = ""
 }
 
-variable "code_token" {
-  description = "代码库接口令牌（QTCLOUD_CODE_TOKEN）；调用方放在 X-Qtcloud-Code-Token 头"
+variable "auth_jwks_url" {
+  description = "身份云 JWKS 地址（QTCLOUD_CODE_AUTH_JWKS_URL），用于验服务 JWT"
   type        = string
-  sensitive   = true
-  default     = ""
+  default     = "https://api.quanttide.com/qtcloud-auth/jwks"
 }
 
 variable "fc_timeout" {

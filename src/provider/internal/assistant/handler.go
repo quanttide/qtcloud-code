@@ -9,12 +9,11 @@
 //
 // 会话由调用方（qtcloud provider）的对话标识标识；本服务只保存会话对应的
 // qtcloud-pi Agent 标识与代码库/交付物同步状态（对象键 assistant/sessions/<sessionId>.json），
-// 不保存对话消息历史。所有 /assistant 请求须带 X-Qtcloud-Code-Token 头。
+// 不保存对话消息历史。所有 /assistant 请求须带 Authorization: Bearer <身份云服务令牌>。
 package assistant
 
 import (
 	"context"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,6 +25,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/quanttide/qtcloud-code-provider/internal/auth"
 	"github.com/quanttide/qtcloud-code-provider/internal/codecontext"
 	"github.com/quanttide/qtcloud-code-provider/internal/pi"
 	"github.com/quanttide/qtcloud-code-provider/internal/store"
@@ -34,7 +34,6 @@ import (
 const (
 	maxMessageBytes = 1 << 20
 	maxFileBytes    = 16 << 20
-	tokenHeader     = "X-Qtcloud-Code-Token"
 	sessionPrefix   = "assistant/sessions/"
 )
 
@@ -89,15 +88,15 @@ type deliverableRecord struct {
 
 // Handler 是 assistant 端点的 HTTP 处理器。
 type Handler struct {
-	st    store.Store
-	pi    *pi.Client
-	token string
-	now   func() time.Time
+	st  store.Store
+	pi  *pi.Client
+	a   *auth.Authenticator
+	now func() time.Time
 }
 
 // NewHandler 构造处理器。
-func NewHandler(st store.Store, piClient *pi.Client, token string) *Handler {
-	return &Handler{st: st, pi: piClient, token: token, now: time.Now}
+func NewHandler(st store.Store, piClient *pi.Client, a *auth.Authenticator) *Handler {
+	return &Handler{st: st, pi: piClient, a: a, now: time.Now}
 }
 
 // Register 挂载会话消息、会话删除与交付物变更/写回路由。
@@ -108,19 +107,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	sub.HandleFunc("GET /assistant/sessions/{sessionId}/deliverable/changes", h.getDeliverableChanges)
 	sub.HandleFunc("POST /assistant/sessions/{sessionId}/deliverable/apply", h.applyDeliverableChanges)
 
-	mux.Handle("/assistant/", h.requireToken(sub))
-}
-
-func (h *Handler) requireToken(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		got := r.Header.Get(tokenHeader)
-		want := h.token
-		if want == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-			writeError(w, http.StatusForbidden, "forbidden", "代码库接口令牌无效")
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+	mux.Handle("/assistant/", h.a.Require(sub))
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
