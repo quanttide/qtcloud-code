@@ -12,9 +12,6 @@
 //	GET    /codebases/{codebase}                                                      读取代码库
 //	PATCH  /codebases/{codebase}                                                      更新代码库
 //	DELETE /codebases/{codebase}                                                      删除代码库及其交付物
-//	GET    /codebases/{codebase}/contract                                             读取代码库契约
-//	PUT    /codebases/{codebase}/contract                                             写入代码库契约（支持 If-Match）
-//	DELETE /codebases/{codebase}/contract                                             删除代码库契约
 //	GET    /codebases/{codebase}/deliverables                                         列出交付物
 //	POST   /codebases/{codebase}/deliverables                                         创建交付物
 //	GET    /codebases/{codebase}/deliverables/{deliverable}                           读取交付物
@@ -33,7 +30,6 @@
 package codebase
 
 import (
-	"bytes"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
@@ -48,13 +44,10 @@ import (
 	"time"
 
 	"github.com/quanttide/qtcloud-code-provider/internal/store"
-	"gopkg.in/yaml.v3"
 )
 
 const (
 	maxFileBytes     = 16 << 20
-	maxContractBytes = 1 << 20
-	contractFileName = "contract.yaml"
 	metadataKey      = "metadata.json"
 	metadataSchema   = "qtcloud.code/1"
 	metadataPathRule = "codebases/<代码库>/deliverables/<交付物>/files/<路径>"
@@ -100,14 +93,6 @@ type File struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
-// Contract 是代码库契约的元信息；正文通过 GET 契约读取（YAML 原文）。
-type Contract struct {
-	Codebase  string `json:"codebase"`
-	Size      int64  `json:"size"`
-	ETag      string `json:"etag"`
-	UpdatedAt string `json:"updated_at"`
-}
-
 type codebaseSummary struct {
 	Name      string `json:"name"`
 	Title     string `json:"title"`
@@ -141,9 +126,6 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	sub.HandleFunc("GET /codebases/{codebase}", h.get)
 	sub.HandleFunc("PATCH /codebases/{codebase}", h.patch)
 	sub.HandleFunc("DELETE /codebases/{codebase}", h.delete)
-	sub.HandleFunc("GET /codebases/{codebase}/contract", h.getContract)
-	sub.HandleFunc("PUT /codebases/{codebase}/contract", h.putContract)
-	sub.HandleFunc("DELETE /codebases/{codebase}/contract", h.deleteContract)
 	sub.HandleFunc("GET /codebases/{codebase}/deliverables", h.listDeliverables)
 	sub.HandleFunc("POST /codebases/{codebase}/deliverables", h.createDeliverable)
 	sub.HandleFunc("GET /codebases/{codebase}/deliverables/{deliverable}", h.getDeliverable)
@@ -186,10 +168,6 @@ func deliverablesPrefix(codebase string) string {
 
 func deliverableKey(codebase, deliverable string) string {
 	return deliverablesPrefix(codebase) + deliverable + ".json"
-}
-
-func contractKey(codebase string) string {
-	return codebasePrefix(codebase) + contractFileName
 }
 
 func deliverablePrefix(codebase, deliverable string) string {
@@ -504,113 +482,6 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = h.syncMetadata()
-	w.WriteHeader(http.StatusNoContent)
-}
-
-// contractTarget 校验路径参数并加载代码库；失败时已写入错误响应，返回 false。
-func (h *Handler) contractTarget(w http.ResponseWriter, r *http.Request) (string, bool) {
-	name := r.PathValue("codebase")
-	if !validSlug(name) {
-		writeError(w, http.StatusBadRequest, "invalid_request", "代码库名称不合法")
-		return "", false
-	}
-	if _, err := h.load(name); err != nil {
-		if errors.Is(err, store.ErrNotFound) {
-			writeError(w, http.StatusNotFound, "not_found", "代码库不存在")
-			return "", false
-		}
-		writeError(w, http.StatusInternalServerError, "internal_error", "读取代码库失败: "+err.Error())
-		return "", false
-	}
-	return name, true
-}
-
-func (h *Handler) getContract(w http.ResponseWriter, r *http.Request) {
-	name, ok := h.contractTarget(w, r)
-	if !ok {
-		return
-	}
-	obj, err := h.st.StatObject(contractKey(name))
-	if err != nil {
-		if errors.Is(err, store.ErrNotFound) {
-			writeError(w, http.StatusNotFound, "not_found", "契约不存在")
-			return
-		}
-		writeError(w, http.StatusInternalServerError, "internal_error", "读取契约元信息失败: "+err.Error())
-		return
-	}
-	data, err := h.st.GetObject(contractKey(name))
-	if err != nil {
-		if errors.Is(err, store.ErrNotFound) {
-			writeError(w, http.StatusNotFound, "not_found", "契约不存在")
-			return
-		}
-		writeError(w, http.StatusInternalServerError, "internal_error", "读取契约失败: "+err.Error())
-		return
-	}
-	w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
-	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(data)))
-	if obj.ETag != "" {
-		w.Header().Set("ETag", `"`+obj.ETag+`"`)
-	}
-	if !obj.UpdatedAt.IsZero() {
-		w.Header().Set("Last-Modified", obj.UpdatedAt.UTC().Format(http.TimeFormat))
-	}
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(data)
-}
-
-func (h *Handler) putContract(w http.ResponseWriter, r *http.Request) {
-	name, ok := h.contractTarget(w, r)
-	if !ok {
-		return
-	}
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxContractBytes))
-	if err != nil {
-		var maxErr *http.MaxBytesError
-		if errors.As(err, &maxErr) {
-			writeError(w, http.StatusRequestEntityTooLarge, "payload_too_large", "契约正文超过 1 MiB 上限")
-			return
-		}
-		writeError(w, http.StatusBadRequest, "invalid_request", "读取请求体失败")
-		return
-	}
-	if len(bytes.TrimSpace(body)) == 0 {
-		writeError(w, http.StatusBadRequest, "invalid_request", "契约正文为空")
-		return
-	}
-	var doc any
-	if err := yaml.Unmarshal(body, &doc); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_request", "契约不是合法 YAML")
-		return
-	}
-	ifMatch := strings.TrimSpace(r.Header.Get("If-Match"))
-	obj, err := h.st.PutObjectIfMatch(contractKey(name), body, ifMatch)
-	if err != nil {
-		if errors.Is(err, store.ErrETagMismatch) {
-			writeError(w, http.StatusConflict, "etag_mismatch", "If-Match 与当前契约 ETag 不符")
-			return
-		}
-		writeError(w, http.StatusInternalServerError, "internal_error", "写入契约失败: "+err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, Contract{
-		Codebase:  name,
-		Size:      obj.Size,
-		ETag:      obj.ETag,
-		UpdatedAt: obj.UpdatedAt.UTC().Format(time.RFC3339),
-	})
-}
-
-func (h *Handler) deleteContract(w http.ResponseWriter, r *http.Request) {
-	name, ok := h.contractTarget(w, r)
-	if !ok {
-		return
-	}
-	if err := h.st.DeleteObject(contractKey(name)); err != nil {
-		writeError(w, http.StatusInternalServerError, "internal_error", "删除契约失败: "+err.Error())
-		return
-	}
 	w.WriteHeader(http.StatusNoContent)
 }
 

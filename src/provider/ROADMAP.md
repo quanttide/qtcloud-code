@@ -2,7 +2,7 @@
 
 qtcloud-code provider（`src/provider/`，Go）。代码生产域服务端：生产待装配的代码（`codebase → deliverable`），并承接代码对话（`assistant` 会话同步交付物文件到 Agent 沙箱、注入代码库清单、列出并写回变更）。git 的提交、分支、历史与构建发布由 qtcloud-devops 管理，本服务不依赖 git。
 
-当前版本 `0.1.0-alpha.2`：完成代码库/交付物 API、交付物文件读写、代码库契约 API、qtcloud-pi 接入与部署链路。接口与模块见 [provider 说明](README.md)。
+当前版本 `0.1.0-alpha.3`：完成代码库/交付物 API、交付物文件读写、系统级契约 API、qtcloud-pi 接入与部署链路。接口与模块见 [provider 说明](README.md)。
 
 ## v0.1.0：代码生产域 API、代码对话与 HTML 预览
 
@@ -20,7 +20,7 @@ qtcloud-code provider（`src/provider/`，Go）。代码生产域服务端：生
 | HTML 渲染配合 | Lite 与 Studio 通过文件接口读取交付物 HTML | 客户端取 `.html` 文件正文后在 iframe 中渲染（沙箱限制脚本来源），可切换交付物与 HTML 文件；不新增公开预览路由，凭据不进入 URL |
 | 存储与部署 | `internal/store`、`manifests/terraform/provider.tf`、`deploy-provider.yml` | file（开发）与 oss（生产）驱动行为一致；FC 挂平台 VPC 访问 qtcloud-pi 内网触发器并注入 `QTCLOUD_PI_BASE_URL`；私有桶 `qtcloud-code-provider`；推 `provider/**` tag 后构建镜像、terraform apply、回读 `/healthz` |
 | 文档与发布 | `README.md`、`CHANGELOG.md`、`ROADMAP.md` | 接口表、数据布局与环境变量与实现一致；先发 pre-release 验证链路，正式版由人类确认 |
-| 代码库契约 | `/codebases/{codebase}/contract`（GET / PUT / DELETE）与对象键 `codebases/<代码库>/contract.yaml` | GET 回 YAML 原文并带 `ETag`、`Last-Modified`，未写 404；PUT 原样存、空正文与非法 YAML 400、超 1 MiB 413、`If-Match` 冲突 409 `etag_mismatch`；DELETE 幂等 204；删代码库连带删契约 |
+| 系统级契约 | `/contract`（GET / PUT / DELETE）与对象键 `contract.yaml` | GET 回 YAML 原文并带 `ETag`、`Last-Modified`，未写 404；PUT 原样存、空正文与非法 YAML 400、超 1 MiB 413、`If-Match` 冲突 409 `etag_mismatch`；DELETE 幂等 204 |
 
 ### 不做
 
@@ -74,7 +74,7 @@ qtcloud-devops release audit --scope provider
 线上验收（`provider/v0.1.0-alpha.1` 之后）：
 
 - 带 `X-Qtcloud-Code-Token` 走通「建代码库 → 建交付物 → 写文件 → 提交 → 置 `assembled`」全链路；缺令牌回 `403`；
-- 契约 API：写契约后 GET 回原文并带 `ETag`，未写回 `404`；非法 YAML 回 `400`，`If-Match` 冲突回 `409 etag_mismatch`，删契约幂等 `204`，删代码库连带删契约；
+- 契约 API：写契约后 GET 回原文并带 `ETag`，未写回 `404`；非法 YAML 回 `400`，`If-Match` 冲突回 `409 etag_mismatch`，删契约幂等 `204`；
 - 带 `codebase`/`deliverable` 的 assistant 消息回 SSE，沙箱能读到交付物文件；变更可列出并写回交付物；已装配回 `409 conflict`；
 - 删除会话释放 Agent 并清理会话状态；Agent 过期时下一次消息重建并重试一次；
 - Lite 与 Studio 取交付物 HTML 文件后在 iframe 中渲染，切换交付物与 HTML 文件正常；
