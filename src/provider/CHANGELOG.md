@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.1.0-alpha.5] - 2026-12-27
+
+### Added
+
+- 提交闸门：`POST /codebases/{codebase}/deliverables/{deliverable}/submit` 读系统契约 `contract.yaml` 的 `quality` 段（`coverage_min`、`tests`、`blocked_on_fail`，后者缺省按拦）与云上自查结果判定，不过回 `422 contract_violation` 带 `findings`，过闸写 `check`（`verdict`、`findings`、`checked_at`）进 `submitted`
+- 云上自查结果对象 `verification.json` 及接口：`GET`/`PUT`/`DELETE /codebases/{codebase}/deliverables/{deliverable}/verification`（`tests: [{command, status}]`、`coverage_percent`，1 MiB 上限；不进交付物文件树）
+- 变更即失效：已 `submitted` 的交付物被改文件、改或删自查结果（含 assistant 写回）时退回 `draft`、清 `check` 并删自查结果
+
 ## [0.1.0-alpha.4] - 2026-12-27
 
 ### Changed
