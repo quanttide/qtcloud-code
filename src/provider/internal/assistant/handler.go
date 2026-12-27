@@ -846,6 +846,21 @@ func (h *Handler) applyDeliverableChangesFor(w http.ResponseWriter, r *http.Requ
 			return
 		}
 	}
+	// 变了文件，已提交的交付物退回 draft、清掉旧判定与自查结果
+	if raw, err := h.st.GetObject(deliverableKey(codebase, deliverable)); err == nil {
+		var obj map[string]any
+		if json.Unmarshal(raw, &obj) == nil {
+			if status, _ := obj["status"].(string); status == "submitted" {
+				obj["status"] = "draft"
+				obj["updated_at"] = h.now().UTC().Format(time.RFC3339)
+				delete(obj, "check")
+				_ = h.st.DeleteObject(deliverablesPrefix(codebase) + deliverable + "/verification.json")
+				if out, err := json.MarshalIndent(obj, "", "  "); err == nil {
+					_ = h.st.PutObject(deliverableKey(codebase, deliverable), out)
+				}
+			}
+		}
+	}
 	rec.ContextKey = ""
 	rec.ContextDigest = ""
 	rec.SyncKey = ""

@@ -17,7 +17,10 @@
 //	GET    /codebases/{codebase}/deliverables/{deliverable}                           读取交付物
 //	PATCH  /codebases/{codebase}/deliverables/{deliverable}                           更新交付物
 //	DELETE /codebases/{codebase}/deliverables/{deliverable}                           删除交付物
-//	POST   /codebases/{codebase}/deliverables/{deliverable}/submit                    提交装配
+//	POST   /codebases/{codebase}/deliverables/{deliverable}/submit                    提交装配（过契约闸门）
+//	GET    /codebases/{codebase}/deliverables/{deliverable}/verification              读取自查结果（云上对象）
+//	PUT    /codebases/{codebase}/deliverables/{deliverable}/verification              写入自查结果（云上对象）
+//	DELETE /codebases/{codebase}/deliverables/{deliverable}/verification              删除自查结果
 //	GET    /codebases/{codebase}/deliverables/{deliverable}/files                     列出文件
 //	GET    /codebases/{codebase}/deliverables/{deliverable}/files/{path...}           读取文件
 //	PUT    /codebases/{codebase}/deliverables/{deliverable}/files/{path...}           写入文件（支持 If-Match）
@@ -30,6 +33,7 @@
 package codebase
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -44,13 +48,16 @@ import (
 
 	"github.com/quanttide/qtcloud-code-provider/internal/auth"
 	"github.com/quanttide/qtcloud-code-provider/internal/store"
+	"gopkg.in/yaml.v3"
 )
 
 const (
-	maxFileBytes     = 16 << 20
-	metadataKey      = "metadata.json"
-	metadataSchema   = "qtcloud.code/1"
-	metadataPathRule = "codebases/<代码库>/deliverables/<交付物>/files/<路径>"
+	maxFileBytes         = 16 << 20
+	maxVerificationBytes = 1 << 20
+	systemContractKey    = "contract.yaml"
+	metadataKey          = "metadata.json"
+	metadataSchema       = "qtcloud.code/1"
+	metadataPathRule     = "codebases/<代码库>/deliverables/<交付物>/files/<路径>"
 
 	statusDraft     = "draft"
 	statusSubmitted = "submitted"
@@ -73,15 +80,53 @@ type Codebase struct {
 
 // Deliverable 是一次待装配的代码输出。
 type Deliverable struct {
-	ID        string `json:"id"`
-	Codebase  string `json:"codebase"`
-	Title     string `json:"title"`
-	Summary   string `json:"summary"`
-	Base      string `json:"base"`
-	Target    string `json:"target"`
-	Status    string `json:"status"`
-	CreatedAt string `json:"created_at"`
-	UpdatedAt string `json:"updated_at"`
+	ID        string       `json:"id"`
+	Codebase  string       `json:"codebase"`
+	Title     string       `json:"title"`
+	Summary   string       `json:"summary"`
+	Base      string       `json:"base"`
+	Target    string       `json:"target"`
+	Status    string       `json:"status"`
+	Check     *CheckResult `json:"check,omitempty"`
+	CreatedAt string       `json:"created_at"`
+	UpdatedAt string       `json:"updated_at"`
+}
+
+// VerificationCheck 是调用方写到云上的自查结果（提交前在 verification 对象里）。
+type VerificationCheck struct {
+	Tests           []VerificationTest `json:"tests"`
+	CoveragePercent *float64           `json:"coverage_percent,omitempty"`
+}
+
+// VerificationTest 是一条自查命令及其结果（status 取 passed / failed）。
+type VerificationTest struct {
+	Command string `json:"command"`
+	Status  string `json:"status"`
+}
+
+// CheckFinding 是提交闸门的一条不合格项。
+type CheckFinding struct {
+	Rule     string `json:"rule"`
+	Expected string `json:"expected,omitempty"`
+	Actual   string `json:"actual,omitempty"`
+	Message  string `json:"message"`
+}
+
+// CheckResult 是提交时对契约与自查结果判定后落在交付物上的结果。
+type CheckResult struct {
+	Verdict   string         `json:"verdict"`
+	Findings  []CheckFinding `json:"findings"`
+	CheckedAt string         `json:"checked_at"`
+}
+
+type contractQuality struct {
+	CoverageMin   *float64          `yaml:"coverage_min"`
+	BlockedOnFail *bool             `yaml:"blocked_on_fail"`
+	Tests         map[string]string `yaml:"tests"`
+}
+
+type codeContract struct {
+	Quality *contractQuality `yaml:"quality"`
 }
 
 // File 是交付物内文件的元信息；正文通过 GET 单个文件读取。
@@ -131,6 +176,9 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	sub.HandleFunc("PATCH /codebases/{codebase}/deliverables/{deliverable}", h.patchDeliverable)
 	sub.HandleFunc("DELETE /codebases/{codebase}/deliverables/{deliverable}", h.deleteDeliverable)
 	sub.HandleFunc("POST /codebases/{codebase}/deliverables/{deliverable}/submit", h.submitDeliverable)
+	sub.HandleFunc("GET /codebases/{codebase}/deliverables/{deliverable}/verification", h.getVerification)
+	sub.HandleFunc("PUT /codebases/{codebase}/deliverables/{deliverable}/verification", h.putVerification)
+	sub.HandleFunc("DELETE /codebases/{codebase}/deliverables/{deliverable}/verification", h.deleteVerification)
 	sub.HandleFunc("GET /codebases/{codebase}/deliverables/{deliverable}/files", h.listFiles)
 	sub.HandleFunc("GET /codebases/{codebase}/deliverables/{deliverable}/files/{path...}", h.getFile)
 	sub.HandleFunc("PUT /codebases/{codebase}/deliverables/{deliverable}/files/{path...}", h.putFile)
@@ -167,6 +215,10 @@ func filesPrefix(codebase, deliverable string) string {
 
 func fileKey(codebase, deliverable, path string) string {
 	return filesPrefix(codebase, deliverable) + path
+}
+
+func verificationKey(codebase, deliverable string) string {
+	return deliverablePrefix(codebase, deliverable) + "verification.json"
 }
 
 func validSlug(s string) bool {
@@ -725,12 +777,36 @@ func (h *Handler) submitDeliverable(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, d)
 		return
 	case statusDraft:
-		d.Status = statusSubmitted
-		d.UpdatedAt = h.now().UTC().Format(time.RFC3339)
 	default:
 		writeError(w, http.StatusConflict, "conflict", "只有 draft 状态的交付物可以提交")
 		return
 	}
+
+	result, findings, blocked := h.evaluateContract(d)
+	if len(findings) > 0 {
+		result.Verdict = "failed"
+	} else {
+		result.Verdict = "passed"
+	}
+	result.Findings = findings
+	now := h.now().UTC().Format(time.RFC3339)
+	result.CheckedAt = now
+	if result.Verdict == "failed" && blocked {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{
+			"error": map[string]any{
+				"code":     "contract_violation",
+				"message":  "交付物未过契约闸门",
+				"findings": findings,
+			},
+		})
+		return
+	}
+
+	d.Status = statusSubmitted
+	if result.Verdict == "passed" || result.Verdict == "failed" {
+		d.Check = &result
+	}
+	d.UpdatedAt = now
 	raw, err := json.MarshalIndent(d, "", "  ")
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal_error", "序列化交付物失败")
@@ -741,6 +817,229 @@ func (h *Handler) submitDeliverable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, d)
+}
+
+// evaluateContract 读云上系统契约 contract.yaml 与交付物的自查结果，返回判定明细与是否拦截。
+// 没有契约或契约没有 quality 段时不做闸门（返回空结果、blocked=false）。
+func (h *Handler) evaluateContract(d *Deliverable) (CheckResult, []CheckFinding, bool) {
+	var result CheckResult
+	raw, err := h.st.GetObject(systemContractKey)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return result, nil, false
+		}
+		return result, []CheckFinding{{Rule: "contract", Message: "读取契约失败: " + err.Error()}}, true
+	}
+	var c codeContract
+	if err := yaml.Unmarshal(raw, &c); err != nil {
+		return result, []CheckFinding{{Rule: "contract", Message: "契约不是合法 YAML"}}, true
+	}
+	if c.Quality == nil {
+		return result, nil, false
+	}
+	blocked := true
+	if c.Quality.BlockedOnFail != nil {
+		blocked = *c.Quality.BlockedOnFail
+	}
+
+	var findings []CheckFinding
+	verificationRaw, err := h.st.GetObject(verificationKey(d.Codebase, d.ID))
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			findings = append(findings, CheckFinding{Rule: "verification", Message: "提交前须先写入自查结果（verification）"})
+			return result, findings, blocked
+		}
+		findings = append(findings, CheckFinding{Rule: "verification", Message: "读取自查结果失败: " + err.Error()})
+		return result, findings, blocked
+	}
+	var check VerificationCheck
+	if err := json.Unmarshal(verificationRaw, &check); err != nil {
+		findings = append(findings, CheckFinding{Rule: "verification", Message: "自查结果不是合法 JSON"})
+		return result, findings, blocked
+	}
+
+	if c.Quality.CoverageMin != nil {
+		min := *c.Quality.CoverageMin
+		switch {
+		case check.CoveragePercent == nil:
+			findings = append(findings, CheckFinding{
+				Rule:     "quality.coverage_min",
+				Expected: fmt.Sprintf(">= %g", min),
+				Actual:   "缺失",
+				Message:  "自查结果缺少 coverage_percent",
+			})
+		case *check.CoveragePercent < min:
+			findings = append(findings, CheckFinding{
+				Rule:     "quality.coverage_min",
+				Expected: fmt.Sprintf(">= %g", min),
+				Actual:   fmt.Sprintf("%g", *check.CoveragePercent),
+				Message:  "覆盖率低于契约下限",
+			})
+		}
+	}
+
+	scopes := make([]string, 0, len(c.Quality.Tests))
+	for scope := range c.Quality.Tests {
+		scopes = append(scopes, scope)
+	}
+	sort.Strings(scopes)
+	for _, scope := range scopes {
+		command := c.Quality.Tests[scope]
+		if command == "" {
+			continue
+		}
+		found := false
+		for _, t := range check.Tests {
+			if t.Command != command {
+				continue
+			}
+			found = true
+			if t.Status != "passed" {
+				status := t.Status
+				if status == "" {
+					status = "缺失"
+				}
+				findings = append(findings, CheckFinding{
+					Rule:     "quality.tests." + scope,
+					Expected: command + "（passed）",
+					Actual:   status,
+					Message:  "契约要求的自查命令未通过",
+				})
+			}
+			break
+		}
+		if !found {
+			findings = append(findings, CheckFinding{
+				Rule:     "quality.tests." + scope,
+				Expected: command + "（passed）",
+				Actual:   "未提供",
+				Message:  "自查结果未列契约要求的命令",
+			})
+		}
+	}
+	return result, findings, blocked
+}
+
+// reopenIfSubmitted 把已提交的交付物退回 draft，清掉上次判定与自查结果（改动即失效）。
+func (h *Handler) reopenIfSubmitted(d *Deliverable) error {
+	if d.Status != statusSubmitted {
+		return nil
+	}
+	d.Status = statusDraft
+	d.Check = nil
+	d.UpdatedAt = h.now().UTC().Format(time.RFC3339)
+	raw, err := json.MarshalIndent(d, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := h.st.DeleteObject(verificationKey(d.Codebase, d.ID)); err != nil {
+		return err
+	}
+	return h.st.PutObject(deliverableKey(d.Codebase, d.ID), raw)
+}
+
+func (h *Handler) getVerification(w http.ResponseWriter, r *http.Request) {
+	d, _ := h.deliverableTarget(w, r)
+	if d == nil {
+		return
+	}
+	data, err := h.st.GetObject(verificationKey(d.Codebase, d.ID))
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "not_found", "自查结果不存在")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "internal_error", "读取自查结果失败: "+err.Error())
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(data)
+}
+
+func (h *Handler) putVerification(w http.ResponseWriter, r *http.Request) {
+	d, _ := h.deliverableTarget(w, r)
+	if d == nil {
+		return
+	}
+	if d.Status == statusAssembled {
+		writeError(w, http.StatusConflict, "conflict", "已装配的交付物不可修改自查结果")
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxVerificationBytes))
+	if err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			writeError(w, http.StatusRequestEntityTooLarge, "payload_too_large", "自查结果超过 1 MiB 上限")
+			return
+		}
+		writeError(w, http.StatusBadRequest, "invalid_request", "读取请求体失败")
+		return
+	}
+	var check VerificationCheck
+	dec := json.NewDecoder(bytes.NewReader(body))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&check); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "自查结果不是合法 JSON（字段见 README）")
+		return
+	}
+	if len(check.Tests) == 0 && check.CoveragePercent == nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "自查结果须含 tests 或 coverage_percent")
+		return
+	}
+	if check.CoveragePercent != nil && (*check.CoveragePercent < 0 || *check.CoveragePercent > 100) {
+		writeError(w, http.StatusBadRequest, "invalid_request", "coverage_percent 须在 0 到 100 之间")
+		return
+	}
+	for i, t := range check.Tests {
+		if strings.TrimSpace(t.Command) == "" {
+			writeError(w, http.StatusBadRequest, "invalid_request", "tests 的 command 必填")
+			return
+		}
+		if t.Status != "passed" && t.Status != "failed" {
+			writeError(w, http.StatusBadRequest, "invalid_request", "tests 的 status 须为 passed 或 failed")
+			return
+		}
+		check.Tests[i] = t
+	}
+	raw, err := json.MarshalIndent(check, "", "  ")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "序列化自查结果失败")
+		return
+	}
+	if err := h.st.PutObject(verificationKey(d.Codebase, d.ID), raw); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "保存自查结果失败: "+err.Error())
+		return
+	}
+	if err := h.reopenIfSubmitted(d); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "退回 draft 失败: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"codebase":     d.Codebase,
+		"deliverable":  d.ID,
+		"verification": check,
+	})
+}
+
+func (h *Handler) deleteVerification(w http.ResponseWriter, r *http.Request) {
+	d, _ := h.deliverableTarget(w, r)
+	if d == nil {
+		return
+	}
+	if d.Status == statusAssembled {
+		writeError(w, http.StatusConflict, "conflict", "已装配的交付物不可修改自查结果")
+		return
+	}
+	if err := h.st.DeleteObject(verificationKey(d.Codebase, d.ID)); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "删除自查结果失败: "+err.Error())
+		return
+	}
+	if err := h.reopenIfSubmitted(d); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "退回 draft 失败: "+err.Error())
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) listFiles(w http.ResponseWriter, r *http.Request) {
@@ -849,6 +1148,10 @@ func (h *Handler) putFile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal_error", "写入文件失败: "+err.Error())
 		return
 	}
+	if err := h.reopenIfSubmitted(d); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "退回 draft 失败: "+err.Error())
+		return
+	}
 	writeJSON(w, http.StatusOK, File{
 		Name:      path,
 		Size:      obj.Size,
@@ -873,6 +1176,10 @@ func (h *Handler) deleteFile(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.st.DeleteObject(fileKey(d.Codebase, d.ID, path)); err != nil {
 		writeError(w, http.StatusInternalServerError, "internal_error", "删除文件失败: "+err.Error())
+		return
+	}
+	if err := h.reopenIfSubmitted(d); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "退回 draft 失败: "+err.Error())
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

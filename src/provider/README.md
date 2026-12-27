@@ -62,7 +62,10 @@ go run ./cmd/server
 | GET | `/codebases/{codebase}/deliverables/{deliverable}` | 读取交付物 |
 | PATCH | `/codebases/{codebase}/deliverables/{deliverable}` | 更新 `title`、`summary`、`base`；`status` 只允许 `submitted → assembled` 或 `submitted → rejected`，其余回 `409` |
 | DELETE | `/codebases/{codebase}/deliverables/{deliverable}` | 删除交付物及其文件 |
-| POST | `/codebases/{codebase}/deliverables/{deliverable}/submit` | 提交装配：`draft → submitted`；已在 `submitted` 幂等返回当前对象 |
+| POST | `/codebases/{codebase}/deliverables/{deliverable}/submit` | 提交装配（过契约闸门）：`draft → submitted`；读系统契约 `contract.yaml` 与自查结果判定，不过且 `blocked_on_fail` 为真回 `422 contract_violation`（`findings` 明细）；判定写入交付物 `check`；已在 `submitted` 幂等返回当前对象 |
+| GET | `/codebases/{codebase}/deliverables/{deliverable}/verification` | 读取云上自查结果（`verification.json`），未写回 `404 not_found` |
+| PUT | `/codebases/{codebase}/deliverables/{deliverable}/verification` | 写入云上自查结果：`tests`（`[{command, status}]`，`status` 取 `passed`/`failed`）与可选 `coverage_percent`（0–100，至少给一项），最大 1 MiB；已装配回 `409 conflict` |
+| DELETE | `/codebases/{codebase}/deliverables/{deliverable}/verification` | 删除云上自查结果（幂等，回 `204`） |
 | GET | `/codebases/{codebase}/deliverables/{deliverable}/files` | 列出文件元信息 `{name, size, etag, updated_at}`，按 `name` 升序 |
 | GET | `/codebases/{codebase}/deliverables/{deliverable}/files/{path...}` | 读取文件正文；响应头带 `ETag` 与 `Last-Modified`；Lite 与 Studio 取 HTML 文件后在 iframe 中渲染 |
 | PUT | `/codebases/{codebase}/deliverables/{deliverable}/files/{path...}` | 写入文件正文（最大 16 MiB），支持 `If-Match` 乐观锁；冲突回 `409 etag_mismatch`；已装配的交付物回 `409 conflict` |
@@ -72,7 +75,7 @@ go run ./cmd/server
 | GET | `/assistant/sessions/{sessionId}/deliverable/changes?codebase={codebase}&deliverable={deliverable}` | 对比 Agent 沙箱文件与交付物文件，列出 `create` / `update` / `delete` 变更；Agent 过期返回 `404 not_found` 并清理会话里的 Agent 标识 |
 | POST | `/assistant/sessions/{sessionId}/deliverable/apply` | 请求体 `{"codebase":"…","deliverable":"…"}`，把沙箱变更写回交付物文件（单文件上限 16 MiB），返回 `{codebase, deliverable, applied, changes}`；已装配的交付物回 `409 conflict` |
 
-代码库字段：`id`、`name`、`title`、`description`、`target`、`created_at`、`updated_at`；`name` 为 slug，须匹配 `^[a-z0-9][a-z0-9-]*$`。交付物字段：`id`、`codebase`、`title`、`summary`、`base`、`target`、`status`、`created_at`、`updated_at`；`id` 由服务端生成，`status` 取 `draft` / `submitted` / `assembled` / `rejected`。文件路径按 `/` 分段，拒绝空段、`.`、`..` 与反斜杠。`sessionId` 由调用方生成，须匹配 `^[A-Za-z0-9][A-Za-z0-9_-]*$`；本服务只保存会话对应的 Agent 标识与同步摘要，不保存对话消息历史。
+交付物另有 `check`（过闸时写入）：`verdict`（`passed` / `failed`）、`findings`（`rule`、`expected`、`actual`、`message`）、`checked_at`。代码库字段：`id`、`name`、`title`、`description`、`target`、`created_at`、`updated_at`；`name` 为 slug，须匹配 `^[a-z0-9][a-z0-9-]*$`。交付物字段：`id`、`codebase`、`title`、`summary`、`base`、`target`、`status`、`created_at`、`updated_at`；`id` 由服务端生成，`status` 取 `draft` / `submitted` / `assembled` / `rejected`。文件路径按 `/` 分段，拒绝空段、`.`、`..` 与反斜杠。`sessionId` 由调用方生成，须匹配 `^[A-Za-z0-9][A-Za-z0-9_-]*$`；本服务只保存会话对应的 Agent 标识与同步摘要，不保存对话消息历史。
 
 ## 数据布局
 
@@ -81,12 +84,20 @@ go run ./cmd/server
 ├── metadata.json                                                     只登记本 provider 的代码库
 ├── contract.yaml                                                     系统级契约（YAML 正本，全服务一份）
 ├── codebases/<代码库>.json                                            代码库
-├── codebases/<代码库>/deliverables/<交付物>.json                        交付物
+├── codebases/<代码库>/deliverables/<交付物>.json                        交付物（含过闸判定 check）
+├── codebases/<代码库>/deliverables/<交付物>/verification.json          自查结果（云上对象，提交前由调用方写入）
 ├── codebases/<代码库>/deliverables/<交付物>/files/<路径>                交付物文件正文
 └── assistant/sessions/<会话>.json                                    会话对应的 pi Agent 与同步状态
 ```
 
 `metadata.json` 记录 `schema`（`qtcloud.code/1`）、`path_rule` 与 `codebases` 列表（名称、标题、更新时间），随代码库创建、更新、删除重写。桶只归 qtcloud-code 使用；不直连 qtcloud-devops 或其他 provider 的存储。
+
+## 提交闸门
+
+- 契约取云上系统级 `contract.yaml` 的 `quality` 段：`coverage_min`（下限）、`tests`（scope → 命令）、`blocked_on_fail`（默认按拦，缺省即失败关闭）。契约不存在或没有 `quality` 段时不设闸。
+- 自查结果写在云上对象 `codebases/<代码库>/deliverables/<交付物>/verification.json`（不进交付物文件树、不进仓库），字段 `tests: [{command, status}]`、`coverage_percent`。
+- 判定：覆盖率低于下限、契约要求的命令未出现在 `tests` 或状态不是 `passed`、自查结果缺失，都算不合格；不合格且按拦回 `422 contract_violation`，其余情况落 `check` 进 `submitted`。
+- 改文件或改自查结果会让已 `submitted` 的交付物退回 `draft`、清掉 `check` 并删除自查结果；本服务不执行命令，命令真跑没跑过由装配方重核定终审。
 
 ## 待补
 

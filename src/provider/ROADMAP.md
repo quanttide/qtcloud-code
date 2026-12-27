@@ -2,7 +2,7 @@
 
 qtcloud-code provider（`src/provider/`，Go）。代码生产域服务端：生产待装配的代码（`codebase → deliverable`），并承接代码对话（`assistant` 会话同步交付物文件到 Agent 沙箱、注入代码库清单、列出并写回变更）。git 的提交、分支、历史与构建发布由 qtcloud-devops 管理，本服务不依赖 git。
 
-当前版本 `0.1.0-alpha.4`：完成代码库/交付物 API、交付物文件读写、系统级契约 API、qtcloud-pi 接入与部署链路。接口与模块见 [provider 说明](README.md)。
+当前版本 `0.1.0-alpha.5`：完成代码库/交付物 API、交付物文件读写、系统级契约 API、qtcloud-pi 接入与部署链路。接口与模块见 [provider 说明](README.md)。
 
 ## v0.1.0：代码生产域 API、代码对话与 HTML 预览
 
@@ -21,6 +21,7 @@ qtcloud-code provider（`src/provider/`，Go）。代码生产域服务端：生
 | 存储与部署 | `internal/store`、`manifests/terraform/provider.tf`、`deploy-provider.yml` | file（开发）与 oss（生产）驱动行为一致；FC 挂平台 VPC 访问 qtcloud-pi 内网触发器并注入 `QTCLOUD_PI_BASE_URL`；私有桶 `qtcloud-code-provider`；推 `provider/**` tag 后构建镜像、terraform apply、回读 `/healthz` |
 | 文档与发布 | `README.md`、`CHANGELOG.md`、`ROADMAP.md` | 接口表、数据布局与环境变量与实现一致；先发 pre-release 验证链路，正式版由人类确认 |
 | 系统级契约 | `/contract`（GET / PUT / DELETE）与对象键 `contract.yaml` | GET 回 YAML 原文并带 `ETag`、`Last-Modified`，未写 404；PUT 原样存、空正文与非法 YAML 400、超 1 MiB 413、`If-Match` 冲突 409 `etag_mismatch`；DELETE 幂等 204 |
+| 提交闸门 | `POST .../submit`、`/codebases/{codebase}/deliverables/{deliverable}/verification` 与对象键 `verification.json` | `submit` 读系统契约 `quality`（`coverage_min`、`tests`、`blocked_on_fail` 缺省按拦）与云上自查结果判定：缺结果、覆盖率不足、命令未 `passed` 均不合格，按拦回 `422 contract_violation` 带 `findings`，否则落 `check` 进 `submitted`；改文件或改自查结果退回 `draft`、清 `check` 并删自查结果；`verification` 为 JSON（`tests`、`coverage_percent`），已装配回 409 |
 
 ### 不做
 
@@ -75,6 +76,7 @@ qtcloud-devops release audit --scope provider
 
 - 带身份云服务令牌（`Authorization: Bearer`，`aud` `qtcloud-code`，scope `code:provider`）走通「建代码库 → 建交付物 → 写文件 → 提交 → 置 `assembled`」全链路；缺凭据或无效回 `401`，scope 不足回 `403`，旧的 `X-Qtcloud-Code-Token` 不再被接受；
 - 契约 API：写契约后 GET 回原文并带 `ETag`，未写回 `404`；非法 YAML 回 `400`，`If-Match` 冲突回 `409 etag_mismatch`，删契约幂等 `204`；
+- 提交闸门：未写自查结果或覆盖率不足的交付物 `submit` 回 `422 contract_violation` 带 `findings`；补足后 `submit` 回 `200` 且交付物带 `check.verdict=passed`；提交后改文件退回 `draft` 并清 `check`；
 - 带 `codebase`/`deliverable` 的 assistant 消息回 SSE，沙箱能读到交付物文件；变更可列出并写回交付物；已装配回 `409 conflict`；
 - 删除会话释放 Agent 并清理会话状态；Agent 过期时下一次消息重建并重试一次；
 - Lite 与 Studio 取交付物 HTML 文件后在 iframe 中渲染，切换交付物与 HTML 文件正常；

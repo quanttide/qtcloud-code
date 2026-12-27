@@ -291,3 +291,72 @@ func TestDeliverableFiles(t *testing.T) {
 		t.Fatalf("删除交付物后读文件 = %d", code)
 	}
 }
+
+func TestContractGate(t *testing.T) {
+	mux, st := newMux(t)
+	if err := st.PutObject("contract.yaml", []byte("quality:\n  coverage_min: 80\n  blocked_on_fail: true\n  tests:\n    provider: go test ./...\n")); err != nil {
+		t.Fatalf("写契约: %v", err)
+	}
+	if code := do(mux, http.MethodPost, "/codebases", `{"name":"web","title":"网页生成"}`).Code; code != http.StatusCreated {
+		t.Fatalf("建代码库 = %d", code)
+	}
+	rec := do(mux, http.MethodPost, "/codebases/web/deliverables", `{"title":"落地页"}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("建交付物 = %d", rec.Code)
+	}
+	var d Deliverable
+	if err := json.Unmarshal(rec.Body.Bytes(), &d); err != nil {
+		t.Fatalf("解析交付物: %v", err)
+	}
+	vurl := "/codebases/web/deliverables/" + d.ID + "/verification"
+	surl := "/codebases/web/deliverables/" + d.ID + "/submit"
+
+	if code := do(mux, http.MethodGet, vurl, "").Code; code != http.StatusNotFound {
+		t.Fatalf("无自查结果读取 = %d, want 404", code)
+	}
+	if code := doRaw(mux, http.MethodPut, vurl, `{"coverage_percent": 50, "tests": [{"command":"go test ./...","status":"failed"}]}`, nil).Code; code != http.StatusOK {
+		t.Fatalf("写自查结果 = %d", code)
+	}
+	blocked := do(mux, http.MethodPost, surl, "")
+	if blocked.Code != http.StatusUnprocessableEntity || !strings.Contains(blocked.Body.String(), "contract_violation") || !strings.Contains(blocked.Body.String(), "coverage_min") || !strings.Contains(blocked.Body.String(), "quality.tests.provider") {
+		t.Fatalf("闸门拦截 = %d %s", blocked.Code, blocked.Body.String())
+	}
+
+	if code := doRaw(mux, http.MethodPut, vurl, `{"coverage_percent": 90, "tests": [{"command":"go test ./...","status":"passed"}]}`, nil).Code; code != http.StatusOK {
+		t.Fatalf("写合格自查结果 = %d", code)
+	}
+	ok := do(mux, http.MethodPost, surl, "")
+	if ok.Code != http.StatusOK {
+		t.Fatalf("过闸提交 = %d %s", ok.Code, ok.Body.String())
+	}
+	if err := json.Unmarshal(ok.Body.Bytes(), &d); err != nil {
+		t.Fatalf("解析提交响应: %v", err)
+	}
+	if d.Status != "submitted" || d.Check == nil || d.Check.Verdict != "passed" || len(d.Check.Findings) != 0 {
+		t.Fatalf("过闸结果 = %+v", d)
+	}
+
+	// submitted 后改文件：退回 draft，清判定与自查结果
+	if code := doRaw(mux, http.MethodPut, "/codebases/web/deliverables/"+d.ID+"/files/index.html", "<h1>x</h1>", nil).Code; code != http.StatusOK {
+		t.Fatalf("提交后写文件 = %d", code)
+	}
+	got := do(mux, http.MethodGet, "/codebases/web/deliverables/"+d.ID, "")
+	var after Deliverable
+	if err := json.Unmarshal(got.Body.Bytes(), &after); err != nil {
+		t.Fatalf("解析交付物: %v", err)
+	}
+	if after.Status != "draft" || after.Check != nil {
+		t.Fatalf("改文件后应退回 draft 并清判定: %+v", after)
+	}
+	if code := do(mux, http.MethodGet, vurl, "").Code; code != http.StatusNotFound {
+		t.Fatalf("改文件后自查结果应失效 = %d, want 404", code)
+	}
+
+	// 校验：自查结果字段约束
+	if code := doRaw(mux, http.MethodPut, vurl, `{"tests":[{"command":"x","status":"unknown"}]}`, nil).Code; code != http.StatusBadRequest {
+		t.Fatalf("非法 status = %d, want 400", code)
+	}
+	if code := doRaw(mux, http.MethodPut, vurl, `{}`, nil).Code; code != http.StatusBadRequest {
+		t.Fatalf("空自查结果 = %d, want 400", code)
+	}
+}
