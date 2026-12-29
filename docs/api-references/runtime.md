@@ -31,6 +31,8 @@
 
 预览与发布访问只提供 GET/HEAD 静态资源；不通过路径读取其他应用的数据或文件。
 
+静态文件响应遵循与学习云内容端点相同的协议：流式输出、支持 Range（206）与条件请求（304）、按扩展名确定 `Content-Type`（HTML 严格 `text/html`）、`X-Content-Type-Options: nosniff`、`Content-Disposition: inline`、拒绝路径穿越、不暴露 `README.md` / `SOURCE.txt`；`/preview/{app}/` 短缓存或不缓存，`/a/{app}/` 的不可变版本资源可长缓存。SPA 回退只对无扩展名的页面路径生效。
+
 ## app.yaml（manifest）
 
 `app.yaml` 是应用结构正本，放在应用绑定代码库的根目录（草稿与发布快照同相对路径）。示例（班级管理应用）：
@@ -159,9 +161,9 @@ SDK 与视图是 MVP 的最小实现，目标是让 AI 少写数据层样板，�
 | HTTP | code | 场景 |
 |:-----|:-----|:-----|
 | 400 | `invalid_record` | 未知字段、必填缺失、类型不符、引用目标不存在 |
-| 400 | `invalid_request` | 查询参数非法 |
+| 400 | `invalid_request` | 查询参数非法；发布前检查发现入口或引用资源缺失 |
 | 404 | `not_found` | 应用、实体、记录或快照不存在 |
-| 422 | `invalid_manifest` | manifest 不合法或发布前校验失败 |
+| 422 | `invalid_manifest` | manifest 不合法 |
 | 500 | `internal_error` | 存储或内部错误 |
 | 502 | `upstream_unavailable` | 读取 Provider 应用/快照失败 |
 
@@ -171,7 +173,7 @@ SDK 与视图是 MVP 的最小实现，目标是让 AI 少写数据层样板，�
 
 ```text
 <数据根目录或桶>/
-└── apps/<app>/records/<entity>/<record-id>.json
+└── applications/<app>/records/<entity>/<record-id>.json
 ```
 
 应用代码与发布快照仍归 Provider 存储；Runtime 只读取它们并负责运行，记录数据按应用隔离。草稿与发布应用访问同一份记录存储。

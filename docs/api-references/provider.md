@@ -275,6 +275,12 @@ Provider 把应用绑定代码库的当前草稿（含 `app.yaml` 与全部文�
 - `/metadata`、`/contract`、`/codebases/{codebase}/deliverables*`（含 `submit` / `verification`）、旧 `/files*` 路径；
 - 旧 assistant 上下文 `{message, codebase, deliverable}` 与 `deliverable/changes`、`deliverable/apply`。
 
+## 内容交付与后续 Gitea 接入
+
+MVP 的发布快照由 Provider 自己保存，不依赖 Gitea；静态内容通过 Runtime 的预览/发布路由按流式协议交付（Range、条件请求、按扩展名定 `Content-Type`、路径隔离，详见 [runtime 接口参考](runtime.md)）。发布前在同一环节做入口与相对依赖的静态检查。
+
+后续（MVP 验收后）Gitea 作为代码库正本（方案 B）：代码库增加 `repo` 与分支，草稿即分支，发布即不可变 tag 或 commit ref，`Application.published` 记录 `{version, ref, url}`，不再保存发布快照文件；不采用「Provider 存草稿、发布再推 Gitea」的双正本方案。触发条件为 `qtcloud-gitea` 网关、写入机器人与独立组织就绪；设计说明见 [provider 开发指南](../dev-guide/provider.md)。
+
 ## 边界
 
 - 不保存对话消息历史与对话列表；

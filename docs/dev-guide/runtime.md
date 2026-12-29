@@ -16,6 +16,19 @@
 4. **表单/表格能力**：按 manifest 的 `views` 提供标准表单/表格渲染或薄 JS SDK，生成的应用不重复造数据层。
 5. **隔离**：应用代码不接触存储凭据，只调用同源 Runtime API；不同应用的数据、代码与发布快照互相隔离。
 
+## 内容交付协议（借鉴学习云）
+
+静态文件服务对齐学习云作品内容端点的做法（MVP 的数据来自 Provider 草稿与发布快照；后续可替换为 Gitea ref）：
+
+- 流式输出，不把大文件整读进内存；支持 `GET` / `HEAD`、`Range`（206）、`If-None-Match` / `If-Modified-Since`（304）；
+- `Content-Type` 按扩展名显式映射，HTML 严格 `text/html`；响应带 `X-Content-Type-Options: nosniff` 与 `Content-Disposition: inline`；
+- 路径限制在应用对应代码/快照内，拒绝 `..`、反斜杠与空段；不暴露 `README.md`、`SOURCE.txt` 一类元文件；
+- 缓存：`/preview/{app}/` 不缓存或短缓存；`/a/{app}/` 的发布资源可长缓存（版本不可变时）；
+- SPA 回退只对无扩展名的页面路径生效，缺少的 `.js` / `.css` 等静态资源不得回退成 HTML；
+- 发布前做静态依赖检查：入口存在，入口引用的相对路径资源存在（只做文本匹配，不执行脚本）。
+
+内容来源抽象为接口：MVP 实现为 Provider 草稿/发布快照；将来切换到 Gitea ref（方案 B）时只换实现，不动路由与协议。Gitea 接入的前置条件与避坑见 [provider 开发指南](provider.md)。
+
 ## 不做什么
 
 - 不做独立低代码编辑器（没有拖拽建模、设计器与发布后台）；

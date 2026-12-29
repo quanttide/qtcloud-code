@@ -97,6 +97,30 @@ Application
 - 发布快照不可变；再次发布生成新版本并切换 Runtime 的 `access_url`；
 - Runtime 读取代码库草稿与发布快照可通过 Provider 内部只读接口或共享桶前缀，二选一在实现阶段定稿；用户侧只接触公开访问链接。
 
+## 内容交付协议与 Gitea 位置
+
+决策（2026-12-29）：MVP 阶段**不把 Gitea 设为发布链路的硬依赖**。学习云「按请求从 Gitea 读取源码并返回内容」的方案，值得借鉴的是内容交付协议，而不是立刻让线上访问依赖自托管 Gitea。
+
+### MVP 做法
+
+- 草稿仍存 Provider（`codebases/<代码库>/files/`），发布仍冻结为本服务的不可变快照（`applications/<应用>/published/<版本>/`）；
+- 快照与草稿的对外读路径对齐学习云的内容端点约定（见 [runtime 开发指南](runtime.md) 与 [runtime 接口参考](../api-references/runtime.md)）：流式输出、扩展名定 `Content-Type`、`nosniff`、Range/206、ETag/304、按版本控制缓存、拒绝路径穿越、不暴露元文件；
+- 发布前做静态依赖检查：入口 `index.html` 存在，入口引用的相对路径资源在草稿中存在（只做文本匹配，不执行脚本）；
+- 把「内容来源」抽象为接口（快照目录是一个实现），Runtime 的预览/发布路由不依赖具体存储。
+
+### 后续：Gitea 作为代码库正本（方案 B）
+
+- 触发条件：`qtcloud-gitea` 网关与写入机器人、独立组织就绪，且确有 git 历史/评审/回退需求；
+- 形态：代码库绑定 `repo` 与分支，草稿是分支，发布是不可变 tag 或 commit ref，`Application.published` 记录 `{version, ref, url}`，Provider 不再保存发布快照文件；
+- 不做方案 A（Provider 存草稿、发布时再推到 Gitea）：两套正本会增加同步与排障面，收益有限；
+- 记录存储不受影响，仍在 Runtime 的 `applications/<应用>/records/`。
+
+### 要提前避开的坑（学习云经验）
+
+- FC 默认域名会强制 `Content-Disposition: attachment`，正式访问链接需自定义域名或经网关，不能长期靠响应头兜底；
+- 预览短缓存或不缓存，发布版本带版本或不可变 ref 才能长缓存；
+- 学习云只读场景可接受 Gitea 不可用即内容不可用；编程云发布给真实用户，若将来接 Gitea 需评估可用性降级与发布镜像后路。
+
 ## 配置与运行
 
 沿用现有环境变量（`LISTEN_ADDR`、`QTCLOUD_CODE_STORE_*`、`QTCLOUD_CODE_OSS_*`、`QTCLOUD_CODE_AUTH_*`、`QTCLOUD_PI_*`），新增与 Runtime 对接的基址（建议 `QTCLOUD_CODE_RUNTIME_BASE_URL`、公开访问域名配置）在实现时补充。未配置鉴权时不挂载业务路由；未配置 `QTCLOUD_PI_BASE_URL` 时 assistant 不启用。
