@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.1.0-alpha.4] - 2026-12-29
+
+### Added
+
+- Provider 客户端支持 OAuth 2.0 `client_credentials`：`QTCLOUD_CODE_AUTH_CLIENT_ID` / `_CLIENT_SECRET` / `_AUTH_TOKEN_URL`（缺省由 `QTCLOUD_CODE_AUTH_ISSUER` 推导 `/oauth/token`）换取 15 分钟身份云服务令牌（scope `code:provider`），内存缓存并在过期前 30 秒续换；上游 `401` 时丢弃缓存重试一次；未配置客户端凭据时回退 `QTCLOUD_CODE_PROVIDER_TOKEN`
+- 部署资源：`manifests/terraform/runner.tf`（私有 OSS 桶 `qtcloud-code-runner` 记录存储、FC 3.0 函数 `qtcloud-code-runner-prod`、自定义域名 `run.code.cloud.quanttide.com` 与 HTTPS 证书、DNS CNAME）与 `.github/workflows/deploy-runner.yml`（`runner/*` tag 触发）
+
+### Changed
+
+- `cmd/server` 启动日志输出认证模式（`client-credentials` / `static-token`），不输出凭据
+
+
 ## [0.1.0-alpha.3] - 2026-12-29
 
 ### Added

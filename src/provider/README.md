@@ -40,7 +40,7 @@ go run ./cmd/server
 | `QTCLOUD_PI_BASE_URL` | 无 | qtcloud-pi 服务内网基址（FC 内网 HTTP 触发器）；为空时只挂载代码库接口，assistant 接口不启用 |
 | `QTCLOUD_PI_CREATE_TIMEOUT_SECONDS` | `180` | 创建 Agent 超时（秒） |
 | `QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS` | `30` | 普通 Pi 请求超时（秒），SSE 消息不受此限制 |
-| `QTCLOUD_CODE_RUNNER_BASE_URL` | 无 | Runner 基址（如 `https://apps.code.cloud.quanttide.com`）；用于 `run` / `publish` 返回预览与访问链接，未配置时两者回 `502 upstream_unavailable` |
+| `QTCLOUD_CODE_RUNNER_BASE_URL` | 无（生产由 terraform 注入 `https://run.code.cloud.quanttide.com`） | Runner 基址；用于 `run` / `publish` 返回预览与访问链接，未配置时两者回 `502 upstream_unavailable` |
 
 ## 接口
 
@@ -119,7 +119,7 @@ go run ./cmd/server
 ## 待补
 
 - assistant 的 `app.yaml` 校验与旧面删除：旧 `deliverable` / `contract` / `verification` / `submit` 面冻结保留，MVP 验收后删除；
-- Runner 端与 `QTCLOUD_CODE_RUNNER_BASE_URL` 正式域名接入；
+- Runner 端与 `QTCLOUD_CODE_RUNNER_BASE_URL` 正式域名接入（预发布已接入 `run.code.cloud.quanttide.com`）；
 - 鉴权只认身份云服务账号令牌（`code:provider`），用户 JWT、租户与角色尚未接入；
 - `Idempotency-Key`、文件版本历史与发布回退尚未实现（Gitea 正本为验收后方案 B）。
 

@@ -103,3 +103,60 @@ variable "pi_base_url" {
   type        = string
   default     = ""
 }
+
+variable "runner_base_url" {
+  description = "runner 基址（QTCLOUD_CODE_RUNNER_BASE_URL，provider 的 run/publish 生成预览与访问链接）"
+  type        = string
+  default     = "https://run.code.cloud.quanttide.com"
+}
+
+# ---- runner（FC 容器函数 + 私有桶 + 自定义域名）----
+
+variable "runner_image" {
+  description = "runner 的 FC 容器镜像（ACR 地址）。由 deploy-runner.yml 注入"
+  type        = string
+  default     = ""
+}
+
+variable "runner_bucket_name" {
+  description = "runner 记录存储私有桶名（QTCLOUD_CODE_STORE_PATH）"
+  type        = string
+  default     = "qtcloud-code-runner"
+}
+
+variable "runner_custom_domain" {
+  description = "runner 自定义域名"
+  type        = string
+  default     = "run.code.cloud.quanttide.com"
+}
+
+variable "runner_certificate_id" {
+  description = "runner 自定义域名 HTTPS 证书的 CAS CertId（acme.sh 签发后上传 CAS 得到）"
+  type        = string
+  default     = "29402780"
+}
+
+variable "runner_provider_base_url" {
+  description = "runner 调用 Provider 内部只读接口的基址"
+  type        = string
+  default     = "https://api.quanttide.com/qtcloud-code"
+}
+
+variable "runner_auth_client_id" {
+  description = "runner 换取身份云服务令牌的 OAuth 客户端 ID（scope code:provider）"
+  type        = string
+  default     = ""
+}
+
+variable "runner_auth_client_secret" {
+  description = "runner 换取身份云服务令牌的 OAuth 客户端密钥（会明文落入 tfstate）"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "runner_fc_timeout" {
+  description = "runner FC 函数超时（秒）"
+  type        = number
+  default     = 60
+}

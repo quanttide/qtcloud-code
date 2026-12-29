@@ -63,6 +63,7 @@ module "provider" {
     QTCLOUD_CODE_OSS_ACCESS_KEY_SECRET = var.oss_access_key_secret
     QTCLOUD_CODE_AUTH_JWKS_URL         = var.auth_jwks_url
     QTCLOUD_PI_BASE_URL                = var.pi_base_url
+    QTCLOUD_CODE_RUNNER_BASE_URL       = var.runner_base_url
   }
 }
 

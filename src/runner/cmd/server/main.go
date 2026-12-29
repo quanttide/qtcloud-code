@@ -10,8 +10,9 @@
 //	GET /preview|a/{app}/__views/{view}   标准表单/表格视图页面
 //	GET /healthz             健康检查（公开）
 //
-// 内容来自 Provider 内部只读接口（QTCLOUD_CODE_PROVIDER_BASE_URL 与
-// QTCLOUD_CODE_PROVIDER_TOKEN）；记录落在 QTCLOUD_CODE_STORE_PATH（file 驱动）。
+// 内容来自 Provider 内部只读接口（QTCLOUD_CODE_PROVIDER_BASE_URL，凭据取
+// QTCLOUD_CODE_AUTH_CLIENT_ID/SECRET 按 client_credentials 换取短期服务令牌，
+// 或 QTCLOUD_CODE_PROVIDER_TOKEN 静态令牌）；记录落在 QTCLOUD_CODE_STORE_PATH。
 package main
 
 import (
@@ -54,13 +55,25 @@ func main() {
 	if baseURL == "" {
 		log.Fatalf("QTCLOUD_CODE_PROVIDER_BASE_URL 未配置")
 	}
+	tokenURL := strings.TrimSpace(os.Getenv("QTCLOUD_CODE_AUTH_TOKEN_URL"))
+	if tokenURL == "" {
+		issuer := env("QTCLOUD_CODE_AUTH_ISSUER", "https://api.quanttide.com/qtcloud-auth")
+		tokenURL = strings.TrimRight(issuer, "/") + "/oauth/token"
+	}
 	source := provider.New(provider.Config{
-		BaseURL: baseURL,
-		Token:   os.Getenv("QTCLOUD_CODE_PROVIDER_TOKEN"),
+		BaseURL:      baseURL,
+		Token:        os.Getenv("QTCLOUD_CODE_PROVIDER_TOKEN"),
+		TokenURL:     tokenURL,
+		ClientID:     os.Getenv("QTCLOUD_CODE_AUTH_CLIENT_ID"),
+		ClientSecret: os.Getenv("QTCLOUD_CODE_AUTH_CLIENT_SECRET"),
 		HTTPClient: &http.Client{
 			Timeout: envDuration("QTCLOUD_CODE_PROVIDER_TIMEOUT_SECONDS", 30*time.Second),
 		},
 	})
+	authMode := "static-token"
+	if source.UsesClientCredentials() {
+		authMode = "client-credentials"
+	}
 	driver := env("QTCLOUD_CODE_STORE_DRIVER", "file")
 	dataPath := os.Getenv("QTCLOUD_CODE_STORE_PATH")
 	if dataPath == "" && strings.EqualFold(driver, "file") {
@@ -87,7 +100,7 @@ func main() {
 	records.NewHandler(source, recordStore).Register(mux)
 	views.NewHandler(source).Register(mux)
 
-	log.Printf("qtcloud-code-runner starting on %s (provider=%s store=%s:%s)", addr, baseURL, driver, dataPath)
+	log.Printf("qtcloud-code-runner starting on %s (provider=%s auth=%s store=%s:%s)", addr, baseURL, authMode, driver, dataPath)
 	if err := http.ListenAndServe(addr, mux); err != nil {
 		log.Fatal(err)
 	}

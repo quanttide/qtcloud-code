@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.0-alpha.8] - 2026-12-29
+
+### Changed
+
+- 部署配置：`manifests/terraform/provider.tf` 注入 `QTCLOUD_CODE_RUNNER_BASE_URL=https://run.code.cloud.quanttide.com`，`run` / `publish` 生成的预览与访问链接指向 Runner 预发布域名
+
 ## [0.1.0-alpha.7] - 2026-12-29
 
 ### Changed

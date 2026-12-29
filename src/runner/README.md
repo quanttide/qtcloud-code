@@ -1,13 +1,16 @@
 # runner · 编程云最小运行环境
 
-`src/runner` 是编程云 MVP 的最小运行环境（Go）：让应用真正跑起来。当前 `v0.1.0-alpha.3` 提供静态内容服务（`/preview/{app}/...` 草稿、`/a/{app}/...` 发布快照）、`app.yaml` manifest 解析校验、记录 CRUD API 与薄 JS SDK / 标准表单表格视图（按应用隔离）。内容来自 Provider 内部只读接口；记录存本地目录或 OSS。FC/桶/域名/CI 部署配置待确认后补。
+`src/runner` 是编程云 MVP 的最小运行环境（Go）：让应用真正跑起来。当前 `v0.1.0-alpha.4` 提供静态内容服务（`/preview/{app}/...` 草稿、`/a/{app}/...` 发布快照）、`app.yaml` manifest 解析校验、记录 CRUD API 与薄 JS SDK / 标准表单表格视图（按应用隔离）。内容来自 Provider 内部只读接口；记录存本地目录或 OSS。
+
+线上：FC 3.0 函数 `qtcloud-code-runner-prod` + 自定义域名 `https://run.code.cloud.quanttide.com`（见 `manifests/terraform/runner.tf`），发布由 `.github/workflows/deploy-runner.yml` 在 `runner/*` tag 触发。
 
 ## 运行
 
 ```bash
 LISTEN_ADDR=:8090 \
 QTCLOUD_CODE_PROVIDER_BASE_URL=https://api.quanttide.com/qtcloud-code \
-QTCLOUD_CODE_PROVIDER_TOKEN=<身份云服务令牌> \
+QTCLOUD_CODE_AUTH_CLIENT_ID=<服务账号 client_id> \
+QTCLOUD_CODE_AUTH_CLIENT_SECRET=<服务账号 client_secret> \
 QTCLOUD_CODE_STORE_PATH=data \
 go run ./cmd/server
 ```
@@ -16,14 +19,17 @@ go run ./cmd/server
 |:---------|:-----|:-----|
 | `LISTEN_ADDR` | `:8090` | 监听地址 |
 | `QTCLOUD_CODE_PROVIDER_BASE_URL` | 必填 | Provider 基址（本地或线上 `https://api.quanttide.com/qtcloud-code`） |
-| `QTCLOUD_CODE_PROVIDER_TOKEN` | 无 | 调用 Provider 内部只读接口的身份云服务令牌（`code:provider`） |
+| `QTCLOUD_CODE_AUTH_TOKEN_URL` | `<issuer>/oauth/token` | 身份云 token 端点（client_credentials 换取服务令牌） |
+| `QTCLOUD_CODE_AUTH_ISSUER` | `https://api.quanttide.com/qtcloud-auth` | 身份云 issuer，用于推导 token 端点 |
+| `QTCLOUD_CODE_AUTH_CLIENT_ID` / `_CLIENT_SECRET` | 无 | 服务账号凭据（scope `code:provider`）；配置后按 `client_credentials` 换取 15 分钟服务令牌并缓存续换 |
+| `QTCLOUD_CODE_PROVIDER_TOKEN` | 无 | 静态服务令牌（未配置客户端凭据时的回退，适合本地联调） |
 | `QTCLOUD_CODE_PROVIDER_TIMEOUT_SECONDS` | `30` | 读取 Provider 文件请求超时（秒） |
 | `QTCLOUD_CODE_STORE_DRIVER` | `file` | 记录存储驱动：`file` 或 `oss` |
 | `QTCLOUD_CODE_STORE_PATH` | `data`（file）/ 必填（oss） | file 驱动是本地目录，oss 驱动是桶名 |
 | `QTCLOUD_CODE_OSS_ENDPOINT` | `oss-cn-hangzhou.aliyuncs.com` | oss 驱动端点 |
 | `QTCLOUD_CODE_OSS_ACCESS_KEY_ID` / `_SECRET` | 无 | oss 驱动凭据 |
 
-令牌只在本服务持有，不下发浏览器或生成的应用。
+令牌与客户端凭据只在本服务持有，不下发浏览器或生成的应用。
 
 ## 路由
 

@@ -1,13 +1,14 @@
 # qtcloud-code 基础设施（Terraform）
 
-管理编程云四个端位的云上资源：
+管理编程云五个端位的云上资源：
 
 | 端位 | 资源 | 域名 / 地址 | 发布触发 |
 |------|------|-------------|----------|
 | site（介绍页） | OSS 桶 `qtcloud-code-site` + CDN | `code.cloud.quanttide.com` | `site/*` tag |
 | lite（只读展示） | OSS 桶 `qtcloud-code-lite` + CDN | `lite.code.cloud.quanttide.com` | `lite/*` tag |
 | studio（工作台） | OSS 桶 `qtcloud-code-studio` + CDN | `studio.code.cloud.quanttide.com` | `studio/*` tag |
-| provider（服务端） | FC 3.0 容器函数 `qtcloud-code-prod` + 私有桶 `qtcloud-code-provider` | API 网关接入前的 FC HTTP 触发器 | `provider/*` tag |
+| provider（服务端） | FC 3.0 容器函数 `qtcloud-code-prod` + 私有桶 `qtcloud-code-provider` | API 网关 `/qtcloud-code` | `provider/*` tag |
+| runner（运行环境） | FC 3.0 容器函数 `qtcloud-code-runner-prod` + 私有桶 `qtcloud-code-runner` + 自定义域名 | `run.code.cloud.quanttide.com` | `runner/*` tag |
 
 ## 远程状态
 
@@ -24,6 +25,14 @@ terraform init \
 - 构建上传：`.github/workflows/deploy-provider.yml`（推送 tag `provider/*` 触发 → go vet/test → 构建镜像推 ACR → terraform apply -target → 回读 `/healthz`）
 - 环境变量：`QTCLOUD_CODE_STORE_DRIVER=oss`、`QTCLOUD_CODE_STORE_PATH=qtcloud-code-provider`、`QTCLOUD_CODE_OSS_*`（AK/SK 由 workflow 从 org secrets 注入，明文落 tfstate）、`QTCLOUD_CODE_AUTH_JWKS_URL`（默认 `https://api.quanttide.com/qtcloud-auth/jwks`，用于验身份云服务 JWT）
 - 当前骨架不调用 qtcloud-pi、未挂 VPC；接入 assistant 与 pi 时再读取 `quanttide-platform/terraform.tfstate` 的 VPC、交换机与安全组
+
+## runner 发布
+
+- 基础设施：`runner.tf`（私有桶 `qtcloud-code-runner`、FC 函数 `qtcloud-code-runner-prod`、自定义域名 `run.code.cloud.quanttide.com`、DNS CNAME）
+- 构建上传：`.github/workflows/deploy-runner.yml`（推送 tag `runner/*` 触发 → go vet/test → 构建镜像推 ACR → terraform apply -target → 回读 `/healthz`）
+- 环境变量：`QTCLOUD_CODE_STORE_DRIVER=oss`、`QTCLOUD_CODE_STORE_PATH=qtcloud-code-runner`、`QTCLOUD_CODE_OSS_*`、`QTCLOUD_CODE_PROVIDER_BASE_URL=https://api.quanttide.com/qtcloud-code`、`QTCLOUD_CODE_AUTH_CLIENT_ID/SECRET`（服务账号，scope `code:provider`，按 `client_credentials` 换短期令牌；由 workflow 从仓库 secrets `QTCLOUD_CODE_RUNNER_CLIENT_ID` / `_SECRET` 注入）
+- 自定义域名：FC CNAME 指向 `1516128880017737.cn-hangzhou.fc.aliyuncs.com`；HTTPS 证书由 acme.sh 单域名签发后上传 CAS，`runner_certificate_id` 引用 CertId（私钥不进 tfstate）
+- 证书续期：`~/.acme.sh/run.code.cloud.quanttide.com_ecc`；重新签发后 `aliyun cas UploadUserCertificate` 上传得新 CertId，更新 `variables.tf` 的 `runner_certificate_id` 并再次 apply
 
 ## API 网关路由（手工维护，不在 terraform state）
 
@@ -43,6 +52,7 @@ terraform init \
 - `code.cloud.quanttide.com`：复用 `*.cloud.quanttide.com` 泛域名证书
 - `lite.code.cloud.quanttide.com`：四层子域，acme.sh 单域名证书，续期绑定脚本 `~/.acme.sh/deploy-cdn-cert-code-cloud-lite.sh`
 - `studio.code.cloud.quanttide.com`：四层子域，acme.sh 单域名证书，续期绑定脚本 `~/.acme.sh/deploy-cdn-cert-code-cloud-studio.sh`
+- `run.code.cloud.quanttide.com`：四层子域，acme.sh 单域名证书（`~/.acme.sh/run.code.cloud.quanttide.com_ecc`），上传 CAS 后由 FC 自定义域名按 `certificate_id` 引用
 
 ## 首次上线说明
 
