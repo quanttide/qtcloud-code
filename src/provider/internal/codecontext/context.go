@@ -36,14 +36,16 @@ type DeliverableSummary struct {
 }
 
 // Snapshot 是某个代码库（及可选交付物）的文件快照。
+// CodebaseFiles 为 true 时按代码库直接持文件渲染（MVP 主模式，交付物为空）。
 type Snapshot struct {
-	Codebase     string
-	Title        string
-	Description  string
-	Target       string
-	Deliverable  *Deliverable
-	Deliverables []DeliverableSummary
-	Files        []File
+	Codebase      string
+	Title         string
+	Description   string
+	Target        string
+	CodebaseFiles bool
+	Deliverable   *Deliverable
+	Deliverables  []DeliverableSummary
+	Files         []File
 	// Omitted 记录因非文本原因未同步到沙箱的文件路径。
 	Omitted []string
 }
@@ -53,9 +55,17 @@ func SandboxRoot(codebase, deliverable string) string {
 	return fmt.Sprintf("codebases/%s/deliverables/%s/files", codebase, deliverable)
 }
 
-// FilePath 返回交付物文件在 Agent 沙箱中的相对路径。
+// CodebaseSandboxRoot 返回代码库直接挂文件时在 Agent 沙箱中的相对目录。
+func CodebaseSandboxRoot(codebase string) string {
+	return fmt.Sprintf("codebases/%s/files", codebase)
+}
+
+// FilePath 返回文件在 Agent 沙箱中的相对路径。
 func (s Snapshot) FilePath(path string) string {
-	return SandboxRoot(s.Codebase, s.Deliverable.ID) + "/" + path
+	if s.Deliverable != nil {
+		return SandboxRoot(s.Codebase, s.Deliverable.ID) + "/" + path
+	}
+	return CodebaseSandboxRoot(s.Codebase) + "/" + path
 }
 
 // Render 把代码库与交付物清单渲染成给 Agent 的文本上下文。
@@ -73,6 +83,24 @@ func (s Snapshot) Render() string {
 	}
 	if s.Target != "" {
 		fmt.Fprintf(&b, "装配目标：%s\n", s.Target)
+	}
+	if s.Deliverable == nil && s.CodebaseFiles {
+		fmt.Fprintf(&b, "沙箱目录：%s/\n", CodebaseSandboxRoot(s.Codebase))
+		b.WriteString("代码库文件（含根目录 app.yaml）已同步到沙箱，需要内容时请读取文件；直接修改、新增或删除沙箱里的文件后，系统会列出变更，由用户确认写回代码库。应用结构声明放在沙箱目录根下 app.yaml，实体、字段与视图遵循 app.yaml 协议（name、entities、views）。生成的入口页面放在 index.html，入口引用的相对路径资源需一并生成。\n")
+		if len(s.Files) == 0 {
+			b.WriteString("代码库内暂无文件。\n")
+		}
+		for _, file := range s.Files {
+			line := fmt.Sprintf("- %s", s.FilePath(file.Path))
+			if file.UpdatedAt != "" {
+				line += fmt.Sprintf("（更新于 %s）", file.UpdatedAt)
+			}
+			b.WriteString(line + "\n")
+		}
+		if len(s.Omitted) > 0 {
+			fmt.Fprintf(&b, "\n以下文件不是 UTF-8 文本，未同步到沙箱：%s\n", strings.Join(s.Omitted, "、"))
+		}
+		return strings.TrimRight(b.String(), "\n")
 	}
 	if s.Deliverable == nil {
 		b.WriteString("当前未指定交付物，沙箱未同步文件。\n")

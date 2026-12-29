@@ -2,7 +2,7 @@
 
 `src/provider` 是编程云服务端（Go）。MVP 目标面暴露两个基本概念：**代码库（Codebase）**保存源码与 `app.yaml`，**应用（Application）**引用代码库并承接运行、发布；另外提供 assistant 会话与运行/发布动作。接口实现状态见 [provider 开发指南](../dev-guide/provider.md)。
 
-> **状态**：`codebases`、代码库文件（`/codebases/{codebase}/files`，含 `app.yaml` manifest 校验）、`applications`、`run`、`publish` 与内部只读内容接口已在 `v0.1.0-alpha.6` 落地；assistant 的 `codebase/changes`、`codebase/apply` 与任务体 `{message, codebase}` 尚待落地。旧 `codebase → deliverable → files`、`contract` / `verification` / `submit` 与 assistant（`codebase/deliverable`）冻结，迁移完成前两套并存，验收后删除。
+> **状态**：MVP 目标接口（`codebases`、代码库文件、`applications`、`run`、`publish`、内部只读内容接口与 assistant `codebase` 上下文）已在 `v0.1.0-alpha.6` 落地。旧 `codebase → deliverable → files`、`contract` / `verification` / `submit` 与 assistant（`codebase/deliverable`）冻结，迁移期并存，验收后删除。
 
 ## 基础信息
 

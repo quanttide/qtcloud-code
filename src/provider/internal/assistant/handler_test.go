@@ -321,6 +321,145 @@ func TestAssistantValidation(t *testing.T) {
 	assertStatus(t, do(mux, http.MethodPost, "/assistant/sessions/s1/deliverable/apply", `{"codebase":"","deliverable":""}`), http.StatusBadRequest)
 }
 
+const codebaseAppYAML = `name: class-manager
+title: 班级管理
+entities:
+  classes:
+    title: 班级
+    fields:
+      name: {type: string, required: true}
+views:
+  - id: classes-table
+    title: 班级列表
+    type: table
+    entity: classes
+    columns: [name]
+`
+
+func TestAssistantCodebaseFlow(t *testing.T) {
+	mux, _, state := newAssistantEnv(t)
+	assertStatus(t, do(mux, http.MethodPost, "/codebases", `{"name":"class-manager","title":"班级管理"}`), http.StatusCreated)
+	assertStatus(t, do(mux, http.MethodPut, "/codebases/class-manager/files/app.yaml", codebaseAppYAML), http.StatusOK)
+	assertStatus(t, do(mux, http.MethodPut, "/codebases/class-manager/files/index.html", "<h1>初始</h1>"), http.StatusOK)
+	assertStatus(t, do(mux, http.MethodPut, "/codebases/class-manager/files/old.txt", "old"), http.StatusOK)
+
+	msgRec := do(mux, http.MethodPost, "/assistant/sessions/sess-cb/messages",
+		`{"message":"做一个班级管理应用","codebase":"class-manager"}`)
+	assertStatus(t, msgRec, http.StatusOK)
+	if !strings.Contains(msgRec.Body.String(), "event: token") {
+		t.Fatalf("SSE 响应异常: %s", msgRec.Body.String())
+	}
+
+	root := "codebases/class-manager/files/"
+	state.mu.Lock()
+	if len(state.messages) != 1 {
+		state.mu.Unlock()
+		t.Fatalf("messages = %#v", state.messages)
+	}
+	injected := state.messages[0]
+	if got := state.agents["sbx-1"][root+"app.yaml"]; got != codebaseAppYAML {
+		state.mu.Unlock()
+		t.Fatalf("同步到沙箱的 app.yaml = %q", got)
+	}
+	if got := state.agents["sbx-1"][root+"index.html"]; got != "<h1>初始</h1>" {
+		state.mu.Unlock()
+		t.Fatalf("同步到沙箱的 index.html = %q", got)
+	}
+	state.mu.Unlock()
+	for _, want := range []string{"[代码库资料]", "班级管理", root + "app.yaml", root + "index.html", "做一个班级管理应用"} {
+		if !strings.Contains(injected, want) {
+			t.Errorf("注入消息缺少 %q: %s", want, injected)
+		}
+	}
+	if strings.Contains(injected, "<h1>初始</h1>") {
+		t.Fatalf("注入消息不应包含文件正文: %s", injected)
+	}
+
+	state.mu.Lock()
+	state.agents["sbx-1"][root+"index.html"] = "<h1>更新</h1>"
+	state.agents["sbx-1"][root+"main.js"] = "console.log(1)"
+	delete(state.agents["sbx-1"], root+"old.txt")
+	state.mu.Unlock()
+
+	changesRec := do(mux, http.MethodGet, "/assistant/sessions/sess-cb/codebase/changes?codebase=class-manager", "")
+	assertStatus(t, changesRec, http.StatusOK)
+	var changesResp struct {
+		Codebase string              `json:"codebase"`
+		Changes  []DeliverableChange `json:"changes"`
+	}
+	if err := json.Unmarshal(changesRec.Body.Bytes(), &changesResp); err != nil {
+		t.Fatalf("解析 changes: %v", err)
+	}
+	actions := map[string]string{}
+	for _, change := range changesResp.Changes {
+		actions[change.Path] = change.Action
+	}
+	if changesResp.Codebase != "class-manager" || len(actions) != 3 ||
+		actions["index.html"] != "update" || actions["main.js"] != "create" || actions["old.txt"] != "delete" {
+		t.Fatalf("changes = %+v", changesResp)
+	}
+
+	applyRec := do(mux, http.MethodPost, "/assistant/sessions/sess-cb/codebase/apply", `{"codebase":"class-manager"}`)
+	assertStatus(t, applyRec, http.StatusOK)
+	if !strings.Contains(applyRec.Body.String(), `"applied":3`) {
+		t.Fatalf("apply 响应 = %s", applyRec.Body.String())
+	}
+	if rec := do(mux, http.MethodGet, "/codebases/class-manager/files/index.html", ""); rec.Body.String() != "<h1>更新</h1>" {
+		t.Fatalf("apply 后 index.html = %q", rec.Body.String())
+	}
+	if rec := do(mux, http.MethodGet, "/codebases/class-manager/files/main.js", ""); rec.Body.String() != "console.log(1)" {
+		t.Fatalf("apply 后 main.js = %q", rec.Body.String())
+	}
+	if code := do(mux, http.MethodGet, "/codebases/class-manager/files/old.txt", "").Code; code != http.StatusNotFound {
+		t.Fatalf("apply 后 old.txt = %d, want 404", code)
+	}
+
+	afterRec := do(mux, http.MethodGet, "/assistant/sessions/sess-cb/codebase/changes?codebase=class-manager", "")
+	var afterResp struct {
+		Changes []DeliverableChange `json:"changes"`
+	}
+	if err := json.Unmarshal(afterRec.Body.Bytes(), &afterResp); err != nil {
+		t.Fatalf("解析 changes: %v", err)
+	}
+	if len(afterResp.Changes) != 0 {
+		t.Fatalf("apply 后仍有变更 = %+v", afterResp.Changes)
+	}
+
+	// 再次发送消息重新同步沙箱（模拟下一轮对话）
+	assertStatus(t, do(mux, http.MethodPost, "/assistant/sessions/sess-cb/messages",
+		`{"message":"继续","codebase":"class-manager"}`), http.StatusOK)
+
+	// app.yaml 不合法：整次写回失败，同批其他文件也不写入
+	state.mu.Lock()
+	state.agents["sbx-1"][root+"app.yaml"] = "name: Bad Name\n"
+	state.agents["sbx-1"][root+"main2.js"] = "should-not-write"
+	state.mu.Unlock()
+	invalid := do(mux, http.MethodPost, "/assistant/sessions/sess-cb/codebase/apply", `{"codebase":"class-manager"}`)
+	assertStatus(t, invalid, http.StatusUnprocessableEntity)
+	if !strings.Contains(invalid.Body.String(), "invalid_manifest") {
+		t.Fatalf("非法 app.yaml 写回 = %s", invalid.Body.String())
+	}
+	if code := do(mux, http.MethodGet, "/codebases/class-manager/files/main2.js", "").Code; code != http.StatusNotFound {
+		t.Fatalf("校验失败时不应写入其他文件: %d", code)
+	}
+
+	// 禁止删除 app.yaml
+	state.mu.Lock()
+	delete(state.agents["sbx-1"], root+"app.yaml")
+	state.mu.Unlock()
+	deleted := do(mux, http.MethodPost, "/assistant/sessions/sess-cb/codebase/apply", `{"codebase":"class-manager"}`)
+	assertStatus(t, deleted, http.StatusUnprocessableEntity)
+	if !strings.Contains(deleted.Body.String(), "invalid_manifest") {
+		t.Fatalf("删除 app.yaml = %s", deleted.Body.String())
+	}
+
+	// 校验
+	assertStatus(t, do(mux, http.MethodGet, "/assistant/sessions/sess-cb/codebase/changes", ""), http.StatusBadRequest)
+	assertStatus(t, do(mux, http.MethodGet, "/assistant/sessions/sess-cb/codebase/changes?codebase=missing", ""), http.StatusNotFound)
+	assertStatus(t, do(mux, http.MethodPost, "/assistant/sessions/sess-cb/codebase/apply", `{"codebase":"bad/name"}`), http.StatusBadRequest)
+	assertStatus(t, do(mux, http.MethodPost, "/assistant/sessions/sess-cb/codebase/apply", `{"codebase":"missing"}`), http.StatusNotFound)
+}
+
 func TestAssistantAgentExpired(t *testing.T) {
 	mux, st, state := newAssistantEnv(t)
 	id := createDeliverable(t, mux)

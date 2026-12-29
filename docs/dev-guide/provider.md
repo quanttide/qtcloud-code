@@ -2,7 +2,7 @@
 
 `src/provider` 是编程云服务端（Go）。MVP 目标下，它维护**代码库（Codebase）**与**应用（Application）**两个基本概念：代码库保存源码与 `app.yaml`，应用引用一个代码库并承接运行、发布与数据归属；接口细节见 [provider 接口参考](../api-references/provider.md)。
 
-> **迁移状态**：当前实现已有 `codebase`、代码库文件直挂 `/codebases/{codebase}/files`（`app.yaml` 写入按 `internal/manifest` 校验）、`applications`（含 `manifest` 投影、`run` / `publish`、发布前静态依赖检查与内部只读内容接口），以及旧的 `codebase → deliverable → files`、`contract` / `verification` / 提交闸门与 assistant。目标面剩余：assistant 上下文改为 `codebase`（`codebase/changes`、`codebase/apply`）。`deliverable` / `contract` / `verification` / `submit` 等旧面冻结，不再扩展，验收后删除。
+> **迁移状态**：MVP 目标面已在 `v0.1.0-alpha.6` 落地：`codebase` 与代码库文件直挂 `/codebases/{codebase}/files`（`app.yaml` 写入按 `internal/manifest` 校验）、`applications`（`manifest` 投影、`run` / `publish`、发布前静态依赖检查与内部只读内容接口）、assistant `codebase` 上下文（`codebase/changes`、`codebase/apply`）。旧的 `codebase → deliverable → files`、`contract` / `verification` / 提交闸门与 assistant `deliverable` 上下文冻结，不再扩展，验收后删除。
 
 ## 目标定位
 
@@ -68,7 +68,7 @@ Application
 | `internal/store` | 复用 file/oss 与 ETag / `If-Match`；保留 `codebases/` 前缀，新增 `applications/` 前缀 |
 | `internal/pi` | 复用 Agent 创建/删除、沙箱文件读写与 SSE |
 | `internal/codecontext` | 保留代码库快照，去掉交付物维度：代码库 + `app.yaml` + 文件清单 |
-| `internal/assistant` | 会话参数改为 `codebase`；同步路径 `codebases/<codebase>/files/`；变更与写回改名 `codebase/changes`、`codebase/apply` |
+| `internal/assistant` | 已改为 `codebase` 上下文；同步路径 `codebases/<codebase>/files/`；变更与写回为 `codebase/changes`、`codebase/apply`（旧 `deliverable` 路由冻结保留） |
 | `internal/codebase` | 保留代码库 CRUD 与 `files` 直挂路由（已实现，写 `app.yaml` 校验 manifest）；`deliverables` 及 `submit` / `verification` 冻结，不再出现在新文档与 CLI 主流程 |
 | `internal/manifest`（新增） | `app.yaml` 解析与校验（实体、字段类型、引用目标、视图）；供代码库文件写入、应用与发布复用 |
 | `internal/contract` | 不属于 MVP 主链路，冻结；不再出现在新文档与 CLI 主流程 |

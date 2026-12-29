@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.1.0-alpha.6] - 2026-12-29
+
+### Added
+
+- 代码库文件直挂：`GET /codebases/{codebase}/files`、`GET/PUT/DELETE /codebases/{codebase}/files/{path...}`，存储 `codebases/<代码库>/files/`；支持 `If-Match`、16 MiB 上限、`ETag`/`Last-Modified`；写入 `app.yaml` 时按新增的 `internal/manifest` 校验，不合法回 `422 invalid_manifest`
+- 应用模型：`GET/POST /applications`、`GET/DELETE /applications/{app}`；`codebase` 缺省等于 `name` 且不存在时一并创建；返回 `manifest` 投影（`app.yaml` 不合法回 `422 invalid_manifest`）；删除应用连带删除发布快照、保留代码库；删除仍被应用引用的代码库回 `409 conflict`
+- 运行与发布：`POST /applications/{app}/run` 探测 Runner 健康检查并返回/记录 `preview_url`；`POST /applications/{app}/publish` 校验 `app.yaml`（`name` 一致）、入口 `index.html` 与入口引用的相对路径资源，冻结草稿到 `applications/<应用>/published/<版本>/`，版本递增（`v1`、`v2`…）并更新发布指针；新增 `QTCLOUD_CODE_RUNNER_BASE_URL` 配置
+- Runner 内部只读内容接口：`GET /internal/applications/{app}/manifest|files|files/{path...}?source=draft|published`（服务令牌鉴权），按应用读取绑定代码库草稿或当前发布快照
+- assistant 主链路改为 `codebase` 上下文：请求体 `{message, codebase}` 同步 `codebases/<代码库>/files/` 到 Agent 沙箱；新增 `GET /assistant/sessions/{sessionId}/codebase/changes?codebase=` 与 `POST /assistant/sessions/{sessionId}/codebase/apply`（先整批校验 `app.yaml`，不合法回 `422 invalid_manifest` 且不写入）
+
+### Changed
+
+- `codecontext` 支持代码库直接持文件模式（沙箱目录 `codebases/<代码库>/files/`）；旧 `deliverable` 上下文（`deliverable/changes`、`deliverable/apply`、请求体 `deliverable`）冻结保留，验收后删除
+
 ## [0.1.0-alpha.5] - 2026-12-27
 
 ### Added

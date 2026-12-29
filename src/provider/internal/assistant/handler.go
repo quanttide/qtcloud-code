@@ -1,14 +1,17 @@
-// Package assistant 提供代码库与交付物对话（Assistant）的 HTTP 处理器。
+// Package assistant 提供代码库对话（Assistant）的 HTTP 处理器。
 //
-// 端点按「会话 → 消息 / 交付物变更」挂载：
+// 端点按「会话 → 消息 / 代码库变更」挂载：
 //
-//	POST   /assistant/sessions/{sessionId}/messages               发送消息（SSE），可带 codebase 与 deliverable
+//	POST   /assistant/sessions/{sessionId}/messages               发送消息（SSE），请求体 {message, codebase}
 //	DELETE /assistant/sessions/{sessionId}                        释放会话对应的 Agent
-//	GET    /assistant/sessions/{sessionId}/deliverable/changes    列出沙箱与交付物文件的差异
-//	POST   /assistant/sessions/{sessionId}/deliverable/apply      把沙箱变更写回交付物
+//	GET    /assistant/sessions/{sessionId}/codebase/changes       列出沙箱与代码库文件的差异
+//	POST   /assistant/sessions/{sessionId}/codebase/apply         把沙箱变更写回代码库草稿
+//
+// 旧「交付物」上下文（deliverable/changes、deliverable/apply 与请求体 deliverable）
+// 迁移期冻结保留，验收后删除。
 //
 // 会话由调用方（qtcloud provider）的对话标识标识；本服务只保存会话对应的
-// qtcloud-pi Agent 标识与代码库/交付物同步状态（对象键 assistant/sessions/<sessionId>.json），
+// qtcloud-pi Agent 标识与代码库同步状态（对象键 assistant/sessions/<sessionId>.json），
 // 不保存对话消息历史。所有 /assistant 请求须带 Authorization: Bearer <身份云服务令牌>。
 package assistant
 
@@ -27,6 +30,7 @@ import (
 
 	"github.com/quanttide/qtcloud-code-provider/internal/auth"
 	"github.com/quanttide/qtcloud-code-provider/internal/codecontext"
+	"github.com/quanttide/qtcloud-code-provider/internal/manifest"
 	"github.com/quanttide/qtcloud-code-provider/internal/pi"
 	"github.com/quanttide/qtcloud-code-provider/internal/store"
 )
@@ -104,6 +108,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	sub := http.NewServeMux()
 	sub.HandleFunc("POST /assistant/sessions/{sessionId}/messages", h.sendMessage)
 	sub.HandleFunc("DELETE /assistant/sessions/{sessionId}", h.deleteSession)
+	sub.HandleFunc("GET /assistant/sessions/{sessionId}/codebase/changes", h.getCodebaseChanges)
+	sub.HandleFunc("POST /assistant/sessions/{sessionId}/codebase/apply", h.applyCodebaseChanges)
 	sub.HandleFunc("GET /assistant/sessions/{sessionId}/deliverable/changes", h.getDeliverableChanges)
 	sub.HandleFunc("POST /assistant/sessions/{sessionId}/deliverable/apply", h.applyDeliverableChanges)
 
@@ -160,6 +166,14 @@ func deliverablesPrefix(codebase string) string {
 
 func fileKey(codebase, deliverable, path string) string {
 	return codecontext.SandboxRoot(codebase, deliverable) + "/" + path
+}
+
+func codebaseFilesPrefix(codebase string) string {
+	return "codebases/" + codebase + "/files/"
+}
+
+func codebaseFileKey(codebase, path string) string {
+	return codebaseFilesPrefix(codebase) + path
 }
 
 func contextKey(codebase, deliverable string) string {
@@ -258,7 +272,8 @@ func (h *Handler) listDeliverables(codebase string) ([]deliverableRecord, error)
 	return out, nil
 }
 
-// snapshot 读取代码库与交付物文件，组装进入 Agent 的上下文快照。
+// snapshot 读取代码库（及可选交付物）文件，组装进入 Agent 的上下文快照。
+// 未指定交付物时按 MVP 主模式同步代码库直接持有的文件（codebases/<codebase>/files/）。
 func (h *Handler) snapshot(codebase, deliverable string) (*codecontext.Snapshot, error) {
 	cb, err := h.loadCodebase(codebase)
 	if err != nil {
@@ -271,17 +286,13 @@ func (h *Handler) snapshot(codebase, deliverable string) (*codecontext.Snapshot,
 		Target:      cb.Target,
 	}
 	if deliverable == "" {
-		list, err := h.listDeliverables(codebase)
+		snap.CodebaseFiles = true
+		files, omitted, err := h.readSnapshotFiles(codebaseFilesPrefix(codebase))
 		if err != nil {
 			return nil, err
 		}
-		for _, d := range list {
-			snap.Deliverables = append(snap.Deliverables, codecontext.DeliverableSummary{
-				ID:     d.ID,
-				Title:  d.Title,
-				Status: d.Status,
-			})
-		}
+		snap.Files = files
+		snap.Omitted = omitted
 		return snap, nil
 	}
 	if strings.TrimSpace(deliverable) == "" || !validSlug(deliverable) {
@@ -303,11 +314,22 @@ func (h *Handler) snapshot(codebase, deliverable string) (*codecontext.Snapshot,
 		Status:  d.Status,
 	}
 	prefix := codecontext.SandboxRoot(codebase, d.ID) + "/"
-	listing, err := h.st.ListObjects(prefix, "")
+	files, omitted, err := h.readSnapshotFiles(prefix)
 	if err != nil {
 		return nil, err
 	}
+	snap.Files = files
+	snap.Omitted = omitted
+	return snap, nil
+}
+
+func (h *Handler) readSnapshotFiles(prefix string) ([]codecontext.File, []string, error) {
+	listing, err := h.st.ListObjects(prefix, "")
+	if err != nil {
+		return nil, nil, err
+	}
 	files := make([]codecontext.File, 0, len(listing.Objects))
+	var omitted []string
 	for _, obj := range listing.Objects {
 		if strings.HasSuffix(obj.Key, "/") {
 			continue
@@ -321,10 +343,10 @@ func (h *Handler) snapshot(codebase, deliverable string) (*codecontext.Snapshot,
 			if errors.Is(err, store.ErrNotFound) {
 				continue
 			}
-			return nil, err
+			return nil, nil, err
 		}
 		if !utf8.Valid(raw) {
-			snap.Omitted = append(snap.Omitted, path)
+			omitted = append(omitted, path)
 			continue
 		}
 		updatedAt := ""
@@ -338,8 +360,7 @@ func (h *Handler) snapshot(codebase, deliverable string) (*codecontext.Snapshot,
 		})
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
-	snap.Files = files
-	return snap, nil
+	return files, omitted, nil
 }
 
 // createAgent 为会话创建新的 qtcloud-pi Agent，并清空上下文与同步状态。
@@ -364,10 +385,8 @@ func (h *Handler) prepareMessage(ctx context.Context, rec *sessionRecord, codeba
 		return "", err
 	}
 	key := contextKey(codebase, deliverable)
-	if deliverable != "" {
-		if err := h.syncFiles(ctx, rec, key, snap); err != nil {
-			return "", err
-		}
+	if err := h.syncFiles(ctx, rec, key, snap); err != nil {
+		return "", err
 	}
 	digest := snap.Digest()
 	if rec.ContextKey != key || rec.ContextDigest != digest {
@@ -441,7 +460,7 @@ func (h *Handler) writeChangeFailure(w http.ResponseWriter, rec *sessionRecord, 
 	case errors.Is(err, errAssembled):
 		writeError(w, http.StatusConflict, "conflict", "已装配的交付物不可修改文件")
 	case errors.Is(err, store.ErrNotFound):
-		writeError(w, http.StatusNotFound, "not_found", "交付物不存在")
+		writeError(w, http.StatusNotFound, "not_found", "代码库或交付物不存在")
 	case pi.IsNotFound(err):
 		if rec != nil && rec.AgentID != "" {
 			resetSessionAgent(rec)
@@ -645,16 +664,33 @@ func (h *Handler) deleteSession(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// computeChanges 对比 Agent 沙箱内的交付物文件与交付物当前文件，列出待确认变更。
+func (h *Handler) sandboxRoot(codebase, deliverable string) string {
+	if deliverable != "" {
+		return codecontext.SandboxRoot(codebase, deliverable)
+	}
+	return codecontext.CodebaseSandboxRoot(codebase)
+}
+
+func (h *Handler) storedFileKey(codebase, deliverable, path string) string {
+	if deliverable != "" {
+		return fileKey(codebase, deliverable, path)
+	}
+	return codebaseFileKey(codebase, path)
+}
+
+// computeChanges 对比 Agent 沙箱内的文件与代码库（或交付物）当前文件，列出待确认变更。
 func (h *Handler) computeChanges(ctx context.Context, rec *sessionRecord, codebase, deliverable string) ([]DeliverableChange, error) {
-	d, err := h.loadDeliverable(codebase, deliverable)
-	if err != nil {
+	if deliverable != "" {
+		if _, err := h.loadDeliverable(codebase, deliverable); err != nil {
+			return nil, err
+		}
+	} else if _, err := h.loadCodebase(codebase); err != nil {
 		return nil, err
 	}
 	if rec == nil || rec.AgentID == "" {
 		return nil, errSessionNotFound
 	}
-	root := codecontext.SandboxRoot(codebase, d.ID)
+	root := h.sandboxRoot(codebase, deliverable)
 	prefix := root + "/"
 	files, err := h.pi.ListFiles(ctx, rec.AgentID, prefix)
 	if err != nil {
@@ -675,7 +711,7 @@ func (h *Handler) computeChanges(ctx context.Context, rec *sessionRecord, codeba
 		if err != nil {
 			return nil, err
 		}
-		existing, err := h.st.GetObject(fileKey(codebase, deliverable, path))
+		existing, err := h.st.GetObject(h.storedFileKey(codebase, deliverable, path))
 		if err != nil {
 			if errors.Is(err, store.ErrNotFound) {
 				changes = append(changes, DeliverableChange{Action: "create", Path: path, Size: len(content)})
@@ -699,7 +735,7 @@ func (h *Handler) computeChanges(ctx context.Context, rec *sessionRecord, codeba
 			if err != nil {
 				continue
 			}
-			if _, err := h.st.StatObject(fileKey(codebase, deliverable, path)); err != nil {
+			if _, err := h.st.StatObject(h.storedFileKey(codebase, deliverable, path)); err != nil {
 				if errors.Is(err, store.ErrNotFound) {
 					continue
 				}
@@ -752,6 +788,160 @@ func (h *Handler) deliverableChangesFor(w http.ResponseWriter, r *http.Request, 
 		"deliverable": deliverable,
 		"changes":     changes,
 	})
+}
+
+func (h *Handler) getCodebaseChanges(w http.ResponseWriter, r *http.Request) {
+	sessionID := r.PathValue("sessionId")
+	if !sessionIDPattern.MatchString(sessionID) {
+		writeError(w, http.StatusBadRequest, "invalid_request", "sessionId 不合法")
+		return
+	}
+	codebase := strings.TrimSpace(r.URL.Query().Get("codebase"))
+	if !validSlug(codebase) {
+		writeError(w, http.StatusBadRequest, "invalid_request", "codebase 须为代码库名称")
+		return
+	}
+	rec, err := h.loadSession(sessionID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "读取会话失败: "+err.Error())
+		return
+	}
+	changes, err := h.computeChanges(r.Context(), rec, codebase, "")
+	if err != nil {
+		h.writeChangeFailure(w, rec, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"codebase": codebase,
+		"changes":  changes,
+	})
+}
+
+func (h *Handler) applyCodebaseChanges(w http.ResponseWriter, r *http.Request) {
+	sessionID := r.PathValue("sessionId")
+	if !sessionIDPattern.MatchString(sessionID) {
+		writeError(w, http.StatusBadRequest, "invalid_request", "sessionId 不合法")
+		return
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxMessageBytes+1))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "读取请求体失败")
+		return
+	}
+	if len(body) > maxMessageBytes {
+		writeError(w, http.StatusRequestEntityTooLarge, "payload_too_large", "请求体超过 1 MiB")
+		return
+	}
+	var req struct {
+		Codebase string `json:"codebase"`
+	}
+	if len(strings.TrimSpace(string(body))) > 0 {
+		if err := json.Unmarshal(body, &req); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_request", "请求体不是合法 JSON")
+			return
+		}
+	}
+	codebase := strings.TrimSpace(req.Codebase)
+	if !validSlug(codebase) {
+		writeError(w, http.StatusBadRequest, "invalid_request", "codebase 须为代码库名称")
+		return
+	}
+	if _, err := h.loadCodebase(codebase); err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "not_found", "代码库不存在")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "internal_error", "读取代码库失败: "+err.Error())
+		return
+	}
+	h.applyCodebaseChangesFor(w, r, sessionID, codebase)
+}
+
+// applyCodebaseChangesFor 把会话沙箱内的代码库变更写回 codebases/<codebase>/files/ 草稿。
+// 整批先校验再写入；app.yaml 不合法或缺失时整次写回失败并回 422 invalid_manifest。
+func (h *Handler) applyCodebaseChangesFor(w http.ResponseWriter, r *http.Request, sessionID, codebase string) {
+	rec, err := h.loadSession(sessionID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "读取会话失败: "+err.Error())
+		return
+	}
+	changes, err := h.computeChanges(r.Context(), rec, codebase, "")
+	if err != nil {
+		h.writeChangeFailure(w, rec, err)
+		return
+	}
+	root := codecontext.CodebaseSandboxRoot(codebase)
+	items := make([]preparedChange, 0, len(changes))
+	for _, change := range changes {
+		if change.Action == "delete" {
+			if change.Path == "app.yaml" {
+				writeError(w, http.StatusUnprocessableEntity, "invalid_manifest", "不能删除 app.yaml")
+				return
+			}
+			items = append(items, preparedChange{change: change})
+			continue
+		}
+		content, err := h.pi.GetFile(r.Context(), rec.AgentID, root+"/"+change.Path)
+		if err != nil {
+			h.writeChangeFailure(w, rec, err)
+			return
+		}
+		if len(content) > maxFileBytes {
+			writeError(w, http.StatusRequestEntityTooLarge, "payload_too_large", "文件正文超过 16 MiB 上限: "+change.Path)
+			return
+		}
+		if change.Path == "app.yaml" {
+			if _, err := manifest.Parse([]byte(content)); err != nil {
+				writeError(w, http.StatusUnprocessableEntity, "invalid_manifest", err.Error())
+				return
+			}
+		}
+		items = append(items, preparedChange{change: change, content: []byte(content)})
+	}
+	for _, item := range items {
+		key := codebaseFileKey(codebase, item.change.Path)
+		if item.change.Action == "delete" {
+			if err := h.st.DeleteObject(key); err != nil {
+				writeError(w, http.StatusInternalServerError, "internal_error", "删除文件失败: "+err.Error())
+				return
+			}
+			continue
+		}
+		if err := h.st.PutObject(key, item.content); err != nil {
+			writeError(w, http.StatusInternalServerError, "internal_error", "写入文件失败: "+err.Error())
+			return
+		}
+	}
+	h.touchCodebaseUpdatedAt(codebase)
+	rec.ContextKey = ""
+	rec.ContextDigest = ""
+	rec.SyncKey = ""
+	rec.SyncDigest = ""
+	rec.SyncFiles = nil
+	if err := h.saveSession(rec); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "保存会话失败: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"codebase": codebase,
+		"applied":  len(items),
+		"changes":  changes,
+	})
+}
+
+func (h *Handler) touchCodebaseUpdatedAt(name string) {
+	raw, err := h.st.GetObject(codebaseKey(name))
+	if err != nil {
+		return
+	}
+	var obj map[string]any
+	if json.Unmarshal(raw, &obj) != nil {
+		return
+	}
+	obj["updated_at"] = h.now().UTC().Format(time.RFC3339)
+	if out, err := json.MarshalIndent(obj, "", "  "); err == nil {
+		_ = h.st.PutObject(codebaseKey(name), out)
+	}
 }
 
 type preparedChange struct {

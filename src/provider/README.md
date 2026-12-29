@@ -1,6 +1,6 @@
 # provider · 编程云服务端
 
-量潮编程云的服务端（Go），代码生产域与代码对话的 HTTP 接口。当前提供代码库（codebase）、交付物（deliverable）、交付物文件读写，以及经 qtcloud-pi 执行的 assistant 会话（同步交付物文件到 Agent 沙箱、注入代码库清单、列出并写回文件变更）。qtcloud-code 负责生产待装配的代码；git 的提交、分支、历史与构建发布由 qtcloud-devops 管理，本服务不依赖 git，`base` 与 `target` 只作为不透明字符串保存与返回。数据落本地文件或 OSS，只依赖标准库与阿里云 OSS SDK。
+量潮编程云的服务端（Go），围绕**代码库（Codebase）**与**应用（Application）**两个基本概念提供 HTTP 接口：代码库保存源码与 `app.yaml`，应用引用代码库并承接运行、发布；assistant 会话基于代码库文件生成/修改代码并写回草稿。旧「代码库 → 交付物」面（deliverable、contract、verification、submit）冻结保留，MVP 验收后删除。数据落本地文件或 OSS，只依赖标准库与阿里云 OSS SDK。
 
 ## 运行
 
@@ -40,6 +40,7 @@ go run ./cmd/server
 | `QTCLOUD_PI_BASE_URL` | 无 | qtcloud-pi 服务内网基址（FC 内网 HTTP 触发器）；为空时只挂载代码库接口，assistant 接口不启用 |
 | `QTCLOUD_PI_CREATE_TIMEOUT_SECONDS` | `180` | 创建 Agent 超时（秒） |
 | `QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS` | `30` | 普通 Pi 请求超时（秒），SSE 消息不受此限制 |
+| `QTCLOUD_CODE_RUNNER_BASE_URL` | 无 | Runner 基址（如 `https://apps.code.cloud.quanttide.com`）；用于 `run` / `publish` 返回预览与访问链接，未配置时两者回 `502 upstream_unavailable` |
 
 ## 接口
 
@@ -53,7 +54,18 @@ go run ./cmd/server
 | POST | `/codebases` | 创建代码库：请求体 `name`、`title`（必填）、`description`、`target`（可选）；重名回 `409` |
 | GET | `/codebases/{codebase}` | 读取代码库 |
 | PATCH | `/codebases/{codebase}` | 更新 `title`、`description` 或 `target`；`name` 不可改 |
-| DELETE | `/codebases/{codebase}` | 删除代码库及其下全部交付物与文件 |
+| DELETE | `/codebases/{codebase}` | 删除代码库及其下全部文件与交付物；仍被应用引用回 `409 conflict` |
+| GET | `/codebases/{codebase}/files` | 列出代码库文件元信息，按 `name` 升序 |
+| GET | `/codebases/{codebase}/files/{path...}` | 读取代码库文件正文，响应头带 `ETag` 与 `Last-Modified` |
+| PUT | `/codebases/{codebase}/files/{path...}` | 写入代码库草稿（≤16 MiB，支持 `If-Match`）；写 `app.yaml` 时校验 manifest，不合法回 `422 invalid_manifest` |
+| DELETE | `/codebases/{codebase}/files/{path...}` | 删除代码库文件（幂等 `204`） |
+| GET / POST | `/applications` | 列出、创建应用；`codebase` 缺省等于 `name`，不存在时一并创建；`manifest` 为代码库 `app.yaml` 的解析投影 |
+| GET / DELETE | `/applications/{app}` | 读取、删除应用；删除连带删除发布快照，不删代码库 |
+| POST | `/applications/{app}/run` | 探测 Runner 健康检查，返回并记录 `preview_url` |
+| POST | `/applications/{app}/publish` | 校验 `app.yaml`、入口 `index.html` 与入口引用的相对资源，冻结草稿为 `v1`/`v2`… 快照，返回 `{app, version, url, published_at}` |
+| GET | `/internal/applications/{app}/manifest?source=` | 内部只读：返回草稿或当前发布快照的 manifest（Runner 调用） |
+| GET | `/internal/applications/{app}/files?source=` | 内部只读：列出草稿或发布快照的文件 |
+| GET | `/internal/applications/{app}/files/{path...}?source=` | 内部只读：读取草稿或发布快照的文件正文 |
 | GET | `/contract` | 读取系统级契约（YAML 原文，全服务一份）；响应头带 `ETag` 与 `Last-Modified`；未写契约回 `404 not_found` |
 | PUT | `/contract` | 写入系统级契约（YAML 原文，最大 1 MiB）；空正文或非法 YAML 回 `400 invalid_request`，超限回 `413 payload_too_large`；支持 `If-Match` 乐观锁，冲突回 `409 etag_mismatch`；返回 `{size, etag, updated_at}` |
 | DELETE | `/contract` | 删除系统级契约（幂等，回 `204`） |
@@ -70,10 +82,12 @@ go run ./cmd/server
 | GET | `/codebases/{codebase}/deliverables/{deliverable}/files/{path...}` | 读取文件正文；响应头带 `ETag` 与 `Last-Modified`；Lite 与 Studio 取 HTML 文件后在 iframe 中渲染 |
 | PUT | `/codebases/{codebase}/deliverables/{deliverable}/files/{path...}` | 写入文件正文（最大 16 MiB），支持 `If-Match` 乐观锁；冲突回 `409 etag_mismatch`；已装配的交付物回 `409 conflict` |
 | DELETE | `/codebases/{codebase}/deliverables/{deliverable}/files/{path...}` | 删除文件（幂等，回 `204`）；已装配的交付物回 `409 conflict` |
-| POST | `/assistant/sessions/{sessionId}/messages` | 发送消息（SSE）：请求体 `message`（必填）与可选 `codebase`、`deliverable`；把交付物文件同步到 Agent 沙箱并注入代码库资料清单（不含正文），成功透传 SSE |
+| POST | `/assistant/sessions/{sessionId}/messages` | 发送消息（SSE）：请求体 `message`（必填）与可选 `codebase`（同步代码库草稿 `codebases/<codebase>/files/` 到 Agent 沙箱并注入资料清单），成功透传 SSE；旧 `deliverable` 参数冻结保留 |
 | DELETE | `/assistant/sessions/{sessionId}` | 释放会话对应的 Agent 并删除会话状态；会话不存在也回 `204` |
-| GET | `/assistant/sessions/{sessionId}/deliverable/changes?codebase={codebase}&deliverable={deliverable}` | 对比 Agent 沙箱文件与交付物文件，列出 `create` / `update` / `delete` 变更；Agent 过期返回 `404 not_found` 并清理会话里的 Agent 标识 |
-| POST | `/assistant/sessions/{sessionId}/deliverable/apply` | 请求体 `{"codebase":"…","deliverable":"…"}`，把沙箱变更写回交付物文件（单文件上限 16 MiB），返回 `{codebase, deliverable, applied, changes}`；已装配的交付物回 `409 conflict` |
+| GET | `/assistant/sessions/{sessionId}/codebase/changes?codebase={codebase}` | 对比 Agent 沙箱与代码库草稿，列出 `create` / `update` / `delete` 变更；Agent 过期返回 `404 not_found` 并清理会话里的 Agent 标识 |
+| POST | `/assistant/sessions/{sessionId}/codebase/apply` | 请求体 `{"codebase":"…"}`，把沙箱变更写回代码库草稿（单文件上限 16 MiB），返回 `{codebase, applied, changes}`；`app.yaml` 不合法回 `422 invalid_manifest` 且整批不写入 |
+| GET | `/assistant/sessions/{sessionId}/deliverable/changes?codebase={codebase}&deliverable={deliverable}` | 旧面冻结：对比沙箱与交付物文件 |
+| POST | `/assistant/sessions/{sessionId}/deliverable/apply` | 旧面冻结：把沙箱变更写回交付物文件 |
 
 交付物另有 `check`（过闸时写入）：`verdict`（`passed` / `failed`）、`findings`（`rule`、`expected`、`actual`、`message`）、`checked_at`。代码库字段：`id`、`name`、`title`、`description`、`target`、`created_at`、`updated_at`；`name` 为 slug，须匹配 `^[a-z0-9][a-z0-9-]*$`。交付物字段：`id`、`codebase`、`title`、`summary`、`base`、`target`、`status`、`created_at`、`updated_at`；`id` 由服务端生成，`status` 取 `draft` / `submitted` / `assembled` / `rejected`。文件路径按 `/` 分段，拒绝空段、`.`、`..` 与反斜杠。`sessionId` 由调用方生成，须匹配 `^[A-Za-z0-9][A-Za-z0-9_-]*$`；本服务只保存会话对应的 Agent 标识与同步摘要，不保存对话消息历史。
 
@@ -82,12 +96,15 @@ go run ./cmd/server
 ```
 <数据根目录或桶>/
 ├── metadata.json                                                     只登记本 provider 的代码库
-├── contract.yaml                                                     系统级契约（YAML 正本，全服务一份）
-├── codebases/<代码库>.json                                            代码库
-├── codebases/<代码库>/deliverables/<交付物>.json                        交付物（含过闸判定 check）
-├── codebases/<代码库>/deliverables/<交付物>/verification.json          自查结果（云上对象，提交前由调用方写入）
-├── codebases/<代码库>/deliverables/<交付物>/files/<路径>                交付物文件正文
-└── assistant/sessions/<会话>.json                                    会话对应的 pi Agent 与同步状态
+├── codebases/<代码库>.json                                            代码库元数据
+├── codebases/<代码库>/files/<路径>                                     草稿代码与 app.yaml
+├── applications/<应用>.json                                           应用元数据、codebase 引用与发布指针
+├── applications/<应用>/published/<版本>/<路径>                        发布快照
+├── assistant/sessions/<会话>.json                                     会话对应的 pi Agent 与同步状态
+├── contract.yaml                                                     旧面：系统级契约（YAML 正本，全服务一份）
+├── codebases/<代码库>/deliverables/<交付物>.json                        旧面：交付物（含过闸判定 check）
+├── codebases/<代码库>/deliverables/<交付物>/verification.json          旧面：自查结果
+└── codebases/<代码库>/deliverables/<交付物>/files/<路径>                旧面：交付物文件正文
 ```
 
 `metadata.json` 记录 `schema`（`qtcloud.code/1`）、`path_rule` 与 `codebases` 列表（名称、标题、更新时间），随代码库创建、更新、删除重写。桶只归 qtcloud-code 使用；不直连 qtcloud-devops 或其他 provider 的存储。
@@ -101,11 +118,10 @@ go run ./cmd/server
 
 ## 待补
 
-- 提交 qtcloud-devops 装配：交付物交给 devops 入库、构建与发布，结果回写 `assembled` / `rejected` 的交接协议尚未实现；
+- assistant 的 `app.yaml` 校验与旧面删除：旧 `deliverable` / `contract` / `verification` / `submit` 面冻结保留，MVP 验收后删除；
+- Runner 端与 `QTCLOUD_CODE_RUNNER_BASE_URL` 正式域名接入；
 - 鉴权只认身份云服务账号令牌（`code:provider`），用户 JWT、租户与角色尚未接入；
-- `Idempotency-Key` 尚未实现；
-- 文件版本历史与差异比较尚未实现（历史以 devops 的 git 为准）；
-- Lite 与 Studio 预览暂按单文件 HTML 渲染，跨文件相对资源尚未统一处理。
+- `Idempotency-Key`、文件版本历史与发布回退尚未实现（Gitea 正本为验收后方案 B）。
 
 ## 校验
 

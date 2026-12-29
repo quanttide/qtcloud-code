@@ -4,8 +4,8 @@
 
 ## 当前基线
 
-- 版本：`0.1.0-alpha.5`（`provider/v0.1.0-alpha.5`）；无常驻版本文件，以 CHANGELOG 定版。
-- 已有：`codebase → deliverable → files`、`/contract`、`verification`、`submit` 闸门、assistant（`codebase/deliverable` 上下文）、身份云服务 JWT、file/OSS 存储。
+- 版本：`0.1.0-alpha.6`（`provider/v0.1.0-alpha.6`）；无常驻版本文件，以 CHANGELOG 定版。
+- 已有：`codebase` 与代码库文件直挂、`applications`、`run` / `publish`、内部只读内容接口、assistant `codebase` 上下文、身份云服务 JWT、file/OSS 存储，以及冻结的旧面 `codebase → deliverable → files`、`/contract`、`verification`、`submit`。
 - 旧面冻结，不再扩展；MVP 验收后删除。
 
 ## 目标契约（v0.1.0 兼容增量）
@@ -27,9 +27,9 @@
 - [x] `run` / `publish` 动作实现与 `QTCLOUD_CODE_RUNNER_BASE_URL` 配置；publish 快照冻结、版本递增、发布指针更新
 - [x] 内部只读内容接口（供 Runner 读取绑定代码库草稿、发布快照与 `manifest`，服务令牌鉴权）
 - [x] 发布前静态依赖检查（入口存在、入口引用的相对路径资源存在）
-- [ ] assistant 会话与写回改 `codebase` 上下文（`codebase/changes`、`codebase/apply`，同步路径 `codebases/<codebase>/files/`）
-- [ ] 测试：新增/修改 handler 单测与端到端（代码库文件、applications、assistant 写回、run/publish、鉴权矩阵、路径安全、发布后草稿隔离）；旧面测试保留至验收后
-- [ ] 闸门：`cd src/provider && gofmt -l . && go vet ./... && go test ./...`
+- [x] assistant 会话与写回改 `codebase` 上下文（`codebase/changes`、`codebase/apply`，同步路径 `codebases/<codebase>/files/`）
+- [x] 测试：新增/修改 handler 单测与端到端（代码库文件、applications、assistant 写回、run/publish、鉴权矩阵、路径安全、发布后草稿隔离）；旧面测试保留至验收后
+- [x] 闸门：`cd src/provider && gofmt -l . && go vet ./... && go test ./...`
 
 ### `v0.1.0-alpha.7`：验收加固与收尾
 
