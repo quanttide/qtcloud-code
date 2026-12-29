@@ -1,8 +1,8 @@
-# runtime 开发指南
+# runner 开发指南
 
-`src/runtime` 是 MVP 新增的最小运行环境（建议 Go 实现）：让生成的应用真正跑起来，并自带一层显性化的表单/表格与记录存储。它**不依赖办公云**，借鉴的是办公云把结构显性化的思路。
+`src/runner` 是 MVP 新增的最小运行环境（Go 实现）：让生成的应用真正跑起来，并自带一层显性化的表单/表格与记录存储。它**不依赖办公云**，借鉴的是办公云把结构显性化的思路。
 
-> **状态**：MVP 目标端位，尚未实现。本文定稿后作为实现基线。接口与 manifest 规范见 [runtime 接口参考](../api-references/runtime.md)。
+> **状态**：MVP 目标端位，尚未实现。本文定稿后作为实现基线。接口与 manifest 规范见 [runner 接口参考](../api-references/runner.md)。
 
 ## 职责
 
@@ -14,7 +14,7 @@
 2. **manifest 校验**：解析 `app.yaml`，校验实体、字段类型、必填与引用关系，拒绝非法结构。
 3. **记录存储与数据 API**：按实体提供记录列表、创建、读取、更新、删除与简单查询。
 4. **表单/表格能力**：按 manifest 的 `views` 提供标准表单/表格渲染或薄 JS SDK，生成的应用不重复造数据层。
-5. **隔离**：应用代码不接触存储凭据，只调用同源 Runtime API；不同应用的数据、代码与发布快照互相隔离。
+5. **隔离**：应用代码不接触存储凭据，只调用同源 Runner API；不同应用的数据、代码与发布快照互相隔离。
 
 ## 内容交付协议（借鉴学习云）
 
@@ -39,7 +39,7 @@
 ## 建议目录结构
 
 ```text
-src/runtime/
+src/runner/
 ├── cmd/server/              进程入口与路由挂载
 ├── internal/manifest/       app.yaml 解析与校验
 ├── internal/records/        记录 CRUD、查询与存储布局
@@ -62,14 +62,14 @@ MVP 用每个记录一个 JSON 对象，按应用隔离：
 记录归应用，不归代码库；草稿预览与已发布快照读写同一份记录。
 
 - 记录形状：`{id, ...fields, created_at, updated_at}`；
-- `id` 由 Runtime 生成（例如 `rec-<随机>`），创建时忽略请求体里的 `id`；
+- `id` 由 Runner 生成（例如 `rec-<随机>`），创建时忽略请求体里的 `id`；
 - 写入前按 manifest 校验字段：未知字段、类型不符、必填缺失、引用目标不存在均回 `400 invalid_record`；
 - 列表默认按创建时间升序，支持 `limit` / `offset` 与字段精确匹配过滤；MVP 不做全文检索和复杂排序；
 - 并发：对象存储无事务，MVP 接受同记录并发覆盖（最后写入生效）；后续需要时再加版本号/`If-Match`。
 
 ## 文件服务与快照
 
-- 草稿文件来自 Provider：Runtime 根据应用绑定的 `codebase`，通过 Provider 内部只读接口或共享对象前缀读取 `codebases/<codebase>/files/`；
+- 草稿文件来自 Provider：Runner 根据应用绑定的 `codebase`，通过 Provider 内部只读接口或共享对象前缀读取 `codebases/<codebase>/files/`；
 - 发布快照来自 `applications/<app>/published/<版本>/`；应用元数据里记录当前发布版本；
 - `/preview/{app}/` 永远读绑定代码库的草稿，`/a/{app}/` 永远读当前发布快照；
 - 路径规范化：拒绝 `..`、反斜杠与空段，避免目录穿越；
@@ -77,17 +77,17 @@ MVP 用每个记录一个 JSON 对象，按应用隔离：
 
 ## 表单/表格协议
 
-manifest 的 `views` 描述标准视图，Runtime 提供两种消费方式：
+manifest 的 `views` 描述标准视图，Runner 提供两种消费方式：
 
-1. **Runtime 渲染**：按 `type: form | table` 与 `entity` / `fields` / `columns` 生成标准 HTML/JS，并调用记录 API；
+1. **Runner 渲染**：按 `type: form | table` 与 `entity` / `fields` / `columns` 生成标准 HTML/JS，并调用记录 API；
 2. **应用 SDK**：生成应用通过薄 SDK 获取 schema、渲染表单/表格、直接调用记录 API，便于定制页面。
 
-MVP 以「声明式视图 + 薄 SDK」为最小集合，不做可视化编辑器；AI 可以在标准视图之外直接写自定义 HTML/JS，但数据读写仍走 Runtime API。
+MVP 以「声明式视图 + 薄 SDK」为最小集合，不做可视化编辑器；AI 可以在标准视图之外直接写自定义 HTML/JS，但数据读写仍走 Runner API。
 
 ## 安全与隔离
 
-- 应用代码运行在 Runtime 域名下，只能访问 `/api/{app}/...`，不可访问 Provider 管理接口；
-- Provider 与 Runtime 之间使用身份云服务令牌或内网鉴权，不把管理凭据下发到浏览器；
+- 应用代码运行在 Runner 域名下，只能访问 `/api/{app}/...`，不可访问 Provider 管理接口；
+- Provider 与 Runner 之间使用身份云服务令牌或内网鉴权，不把管理凭据下发到浏览器；
 - 发布链接默认可分享；需要时可选访问码，不实现账号、角色与组织权限；
 - iframe 预览仍保持 `sandbox="allow-scripts"`（如预览由 Lite/Studio 嵌入时）。
 
@@ -101,12 +101,12 @@ MVP 以「声明式视图 + 薄 SDK」为最小集合，不做可视化编辑器
 | `QTCLOUD_CODE_STORE_*` / `QTCLOUD_CODE_OSS_*` | 记录存储与读取快照的存储配置 |
 | `QTCLOUD_CODE_PROVIDER_BASE_URL` | 读取应用元数据/快照的 Provider 基址 |
 | `QTCLOUD_CODE_AUTH_*` | 服务间鉴权配置 |
-| `QTCLOUD_CODE_RUNTIME_PUBLIC_BASE` | 生成访问链接时使用的外部基址 |
+| `QTCLOUD_CODE_RUNNER_PUBLIC_BASE` | 生成访问链接时使用的外部基址 |
 
 ## 验收
 
 ```bash
-cd src/runtime
+cd src/runner
 gofmt -l . && go vet ./... && go test ./...
 ```
 

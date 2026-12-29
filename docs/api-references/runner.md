@@ -1,8 +1,8 @@
-# runtime 接口参考
+# runner 接口参考
 
-`src/runtime` 是编程云 MVP 的最小运行环境：运行应用草稿/发布快照、读取 `app.yaml` 结构声明、提供记录 CRUD 与表单/表格能力。草稿文件来自应用绑定的代码库，发布快照与记录归应用。**不依赖办公云**，记录存储与视图渲染都在编程云内部完成。
+`src/runner` 是编程云 MVP 的最小运行环境：运行应用草稿/发布快照、读取 `app.yaml` 结构声明、提供记录 CRUD 与表单/表格能力。草稿文件来自应用绑定的代码库，发布快照与记录归应用。**不依赖办公云**，记录存储与视图渲染都在编程云内部完成。
 
-> **状态**：MVP 目标接口，尚未实现。开发说明见 [runtime 开发指南](../dev-guide/runtime.md)。
+> **状态**：MVP 目标接口，尚未实现。开发说明见 [runner 开发指南](../dev-guide/runner.md)。
 
 ## 基础信息
 
@@ -11,7 +11,7 @@
 | 本地基址 | `http://127.0.0.1:8090`（`LISTEN_ADDR` 可改） |
 | 线上基址（建议） | `https://apps.code.cloud.quanttide.com` |
 | 响应格式 | JSON（`application/json; charset=utf-8`）；静态文件按扩展名 |
-| 鉴权 | 用户访问应用与数据接口默认公开（MVP）；Provider→Runtime 内部调用带身份云服务令牌 |
+| 鉴权 | 用户访问应用与数据接口默认公开（MVP）；Provider→Runner 内部调用带身份云服务令牌 |
 
 ## 路由总览
 
@@ -20,14 +20,14 @@
 | GET | `/preview/{app}/...` | 运行应用绑定代码库的当前草稿（代码与 `app.yaml`） |
 | GET | `/a/{app}/...` | 运行当前发布快照；`/a/{app}/` 返回入口 |
 | GET | `/api/{app}/schema` | 返回应用 manifest（结构声明） |
-
-记录存储位于 `applications/<app>/records/<entity>/<id>.json`，按应用隔离；草稿预览与发布快照读写同一份记录。
 | GET | `/api/{app}/records/{entity}` | 查询记录列表 |
 | POST | `/api/{app}/records/{entity}` | 创建记录 |
 | GET | `/api/{app}/records/{entity}/{id}` | 读取单条记录 |
 | PATCH | `/api/{app}/records/{entity}/{id}` | 更新记录 |
 | DELETE | `/api/{app}/records/{entity}/{id}` | 删除记录（返回 `204`） |
 | GET | `/healthz` | 健康检查 |
+
+记录存储位于 `applications/<app>/records/<entity>/<id>.json`，按应用隔离；草稿预览与发布快照读写同一份记录。
 
 预览与发布访问只提供 GET/HEAD 静态资源；不通过路径读取其他应用的数据或文件。
 
@@ -145,10 +145,10 @@ views:
 
 ## 视图协议与 SDK
 
-Runtime 用 manifest 的 `views` 提供标准表单/表格；生成的应用可选择：
+Runner 用 manifest 的 `views` 提供标准表单/表格；生成的应用可选择：
 
-1. **标准视图页面**：Runtime 提供 `/preview/{app}/__views/{view-id}` 或同等资源，按 `type` 渲染表单/表格并调用记录 API；
-2. **薄 JS SDK**：在应用页面引入 Runtime 提供的 `/preview/{app}/__sdk.js`（发布路径同名），提供：
+1. **标准视图页面**：Runner 提供 `/preview/{app}/__views/{view-id}` 或同等资源，按 `type` 渲染表单/表格并调用记录 API；
+2. **薄 JS SDK**：在应用页面引入 Runner 提供的 `/preview/{app}/__sdk.js`（发布路径同名），提供：
    - `window.qtcloudCode.schema()`：读取 manifest；
    - `window.qtcloudCode.records(entity)`：`list / create / get / update / delete`；
    - `window.qtcloudCode.renderForm(viewId, container)` / `renderTable(viewId, container)`：标准表单/表格；
@@ -176,4 +176,4 @@ SDK 与视图是 MVP 的最小实现，目标是让 AI 少写数据层样板，�
 └── applications/<app>/records/<entity>/<record-id>.json
 ```
 
-应用代码与发布快照仍归 Provider 存储；Runtime 只读取它们并负责运行，记录数据按应用隔离。草稿与发布应用访问同一份记录存储。
+应用代码与发布快照仍归 Provider 存储；Runner 只读取它们并负责运行，记录数据按应用隔离。草稿与发布应用访问同一份记录存储。

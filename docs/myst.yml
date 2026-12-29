@@ -14,7 +14,7 @@ project:
       children:
         - file: dev-guide/index.md
         - file: dev-guide/provider.md
-        - file: dev-guide/runtime.md
+        - file: dev-guide/runner.md
         - file: dev-guide/lite.md
         - file: dev-guide/cli.md
         - file: dev-guide/studio.md
@@ -22,7 +22,7 @@ project:
     - title: 接口参考
       children:
         - file: api-references/provider.md
-        - file: api-references/runtime.md
+        - file: api-references/runner.md
         - file: api-references/lite.md
         - file: api-references/studio.md
         - file: api-references/cli.md

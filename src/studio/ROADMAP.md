@@ -1,26 +1,15 @@
-# studio ROADMAP
+# ROADMAP
 
-qtcloud-code studio（`src/studio/`，Flutter Web）。当前版本 `0.1.0-alpha.3`：初始化工作台，提供侧边导航、代码生成 HTML 的只读预览与系统架构图。侧边导航包含「预览」与「架构」两页。
+## [v0.1.0]
 
-## v0.1.0：工作台（HTML 预览 + 系统架构）
+### Added
 
-### 做
+- [x] 保留侧边导航「预览」「架构」与身份云登录（POST /oauth/token，令牌仅当前会话内存）
+- [x] 保留四层架构图作为内部认知资料
+- [x] 校验与发布门禁：dart format、flutter analyze、flutter test 通过；studio/* tag 构建上传 qtcloud-code-studio 桶并刷新 CDN
 
-| 项 | 验收 |
-|:---|:-----|
-| 侧边导航 | 左侧固定侧边导航栏，切换「预览」与「架构」两页；当前页高亮 |
-| 连接与选择 | 身份云账号登录（`POST /oauth/token`，`Authorization: Bearer`）并填服务地址；列代码库、交付物与 HTML 文件并逐级选择 |
-| iframe 预览 | Web 端用 `iframe`（`srcdoc` + `sandbox="allow-scripts"`）渲染交付物 HTML；非 Web 平台给出占位 |
-| 系统架构 | 承接 Lite 迁入的四层架构图（四条业务线、四层依赖、客户端虚线分区），节点三行文案与悬停技术标识保持原口径 |
-| 部署与门禁 | `flutter analyze`、`flutter test`、`dart format` 全过；`studio/*` tag 构建 Web 版上传 `qtcloud-code-studio` 桶并刷新 CDN |
+### Changed
 
-### 不做
-
-- 不做代码编辑、写回、提交装配与对话；
-- 不做账号注册、令牌持久化（登录态只在当前会话内存）；
-- 不做多文件相对资源解析（留给 provider v0.2.0 预览增强）。
-
-### 约束
-
-- 只经 provider 文件接口读取，不直连 OSS；
-- 凭据只存在当前会话，不进入 URL，不写入本地存储；iframe 不与主页面同源。
+- [ ] 定位为内部预览/调试工具，不作为 MVP 用户主入口（主流程在 Lite 与 CLI）
+- [ ] 预览页从代码库/交付物/文件选择改为应用级预览：读取应用 preview_url 并在 iframe 渲染
+- [x] 文档同步 MVP 定位与迁移状态（不提供编辑、写回、发布与令牌持久化）

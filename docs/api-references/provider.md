@@ -39,7 +39,7 @@
 | 413 | `payload_too_large` | 文件或请求体超限 |
 | 422 | `invalid_manifest` | `app.yaml` 结构或 `views` 不合法 |
 | 500 | `internal_error` | 存储或服务端内部错误 |
-| 502 | `upstream_unavailable` | qtcloud-pi 或 Runtime 调用失败 |
+| 502 | `upstream_unavailable` | qtcloud-pi 或 Runner 调用失败 |
 
 ## 资源模型
 
@@ -66,8 +66,8 @@
 | `codebase` | string | 绑定的代码库名；创建时缺省等于 `name`，不存在则一并创建 |
 | `manifest` | object | 绑定代码库根目录 `app.yaml` 的解析结果（只读投影） |
 | `status` | string | `draft` / `published` |
-| `preview_url` | string | Runtime 草稿预览地址（运行后可用） |
-| `access_url` | string | Runtime 发布访问地址（首次发布后可用） |
+| `preview_url` | string | Runner 草稿预览地址（运行后可用） |
+| `access_url` | string | Runner 发布访问地址（首次发布后可用） |
 | `published` | object \| 缺省 | `{version, published_at, url}` |
 | `created_at` / `updated_at` | string | ISO 8601 |
 
@@ -234,7 +234,7 @@ Agent 过期回 `404 not_found` 并清理会话里的 Agent 标识。
 }
 ```
 
-Provider 校验 Runtime 可读取应用绑定代码库的当前草稿；Runtime 不可达回 `502 upstream_unavailable`。运行是幂等的：预览总是读取当前草稿。
+Provider 校验 Runner 可读取应用绑定代码库的当前草稿；Runner 不可达回 `502 upstream_unavailable`。运行是幂等的：预览总是读取当前草稿。
 
 ### 发布
 
@@ -252,7 +252,7 @@ Provider 把应用绑定代码库的当前草稿（含 `app.yaml` 与全部文�
 ```
 
 - 首次发布前 `status` 为 `draft`；发布后为 `published`；
-- 再次发布生成新版本（`v2`、`v3`…）并切换 Runtime 的访问快照；
+- 再次发布生成新版本（`v2`、`v3`…）并切换 Runner 的访问快照；
 - 代码库草稿缺少 `app.yaml` 时回 `422 invalid_manifest`，缺少入口 `index.html` 时回 `400 invalid_request`；`app.yaml` 的 `name` 与应用 `name` 不一致回 `422 invalid_manifest`；
 - 发布快照不可变；旧版本保留用于回退（MVP 不提供回退接口）。
 
@@ -264,7 +264,7 @@ Provider 把应用绑定代码库的当前草稿（含 `app.yaml` 与全部文�
 ├── codebases/<代码库>/files/<路径>                草稿代码与 app.yaml
 ├── applications/<应用>.json                       应用元数据、codebase 引用与发布指针
 ├── applications/<应用>/published/<版本>/<路径>     发布快照
-├── applications/<应用>/records/<实体>/<记录>.json  记录（Runtime 写入）
+├── applications/<应用>/records/<实体>/<记录>.json  记录（Runner 写入）
 └── assistant/sessions/<会话>.json                 会话对应的 pi Agent 与同步状态
 ```
 
@@ -277,7 +277,7 @@ Provider 把应用绑定代码库的当前草稿（含 `app.yaml` 与全部文�
 
 ## 内容交付与后续 Gitea 接入
 
-MVP 的发布快照由 Provider 自己保存，不依赖 Gitea；静态内容通过 Runtime 的预览/发布路由按流式协议交付（Range、条件请求、按扩展名定 `Content-Type`、路径隔离，详见 [runtime 接口参考](runtime.md)）。发布前在同一环节做入口与相对依赖的静态检查。
+MVP 的发布快照由 Provider 自己保存，不依赖 Gitea；静态内容通过 Runner 的预览/发布路由按流式协议交付（Range、条件请求、按扩展名定 `Content-Type`、路径隔离，详见 [runner 接口参考](runner.md)）。发布前在同一环节做入口与相对依赖的静态检查。
 
 后续（MVP 验收后）Gitea 作为代码库正本（方案 B）：代码库增加 `repo` 与分支，草稿即分支，发布即不可变 tag 或 commit ref，`Application.published` 记录 `{version, ref, url}`，不再保存发布快照文件；不采用「Provider 存草稿、发布再推 Gitea」的双正本方案。触发条件为 `qtcloud-gitea` 网关、写入机器人与独立组织就绪；设计说明见 [provider 开发指南](../dev-guide/provider.md)。
 

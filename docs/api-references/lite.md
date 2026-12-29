@@ -18,7 +18,7 @@
 └── 应用详情
     ├── 对话区：消息、输入框、发送、新会话
     ├── 待写回变更：变更列表 + 应用修改
-    ├── 预览区：Runtime 草稿预览（iframe / 新窗口）
+    ├── 预览区：Runner 草稿预览（iframe / 新窗口）
     └── 发布区：发布按钮、发布状态、访问链接（复制 / 打开）
 ```
 
@@ -90,7 +90,7 @@
 |   新增 index.html                                             |
 |   [ 应用修改 ]                                                |
 +--------------------------------------------------------------+
-| 预览：Runtime 草稿页面（iframe）                              |
+| 预览：Runner 草稿页面（iframe）                              |
 +--------------------------------------------------------------+
 | 发布：尚未发布 / 已发布 v1 · https://...     [ 复制链接 ]     |
 +--------------------------------------------------------------+
@@ -100,7 +100,7 @@
 
 - **对话**：复用现有 assistant SSE 流式消息、会话 ID 与新会话逻辑；应用详情已带 `codebase`，请求体为 `{message, codebase}`；
 - **待写回变更**：回复完成后拉 `GET /assistant/sessions/{sessionId}/codebase/changes?codebase=`，确认后 `POST .../codebase/apply` 写回代码库草稿；写回后刷新预览；
-- **预览**：调用 `POST /applications/{app}/run` 取得 `preview_url`，在 iframe 或新窗口打开 Runtime 多文件预览；
+- **预览**：调用 `POST /applications/{app}/run` 取得 `preview_url`，在 iframe 或新窗口打开 Runner 多文件预览；
 - **发布**：首次点「发布」调 `POST /applications/{app}/publish`，显示版本与访问链接；再次发布覆盖快照并更新链接指向，旧链接不变；
 - **返回**：回到应用列表，保留草稿与发布状态。
 
@@ -119,7 +119,7 @@
 | 运行预览 | `POST /applications/{app}/run` |
 | 发布 | `POST /applications/{app}/publish` |
 
-接口语义见 [provider 接口参考](provider.md) 与 [runtime 接口参考](runtime.md)。
+接口语义见 [provider 接口参考](provider.md) 与 [runner 接口参考](runner.md)。
 
 ## 状态与错误
 

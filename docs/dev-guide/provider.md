@@ -9,7 +9,7 @@
 - **代码库**是一个 `name`（slug）+ `title` / `description` + `files`（含根目录 `app.yaml`），是 AI 与开发者写代码的地方；
 - **应用**引用一个代码库（`codebase`），有 `status`、`preview_url` / `access_url` 与发布指针 `published`，是运行、发布与记录归属的单元；
 - 草稿文件在代码库下，发布快照在应用下：`codebases/<代码库>/files/` 是草稿，`applications/<应用>/published/<version>/` 是发布快照；
-- `run` 返回 Runtime 预览地址，`publish` 冻结代码库当前草稿并返回访问链接；
+- `run` 返回 Runner 预览地址，`publish` 冻结代码库当前草稿并返回访问链接；
 - 通过 assistant 会话让 AI 基于代码库文件与 `app.yaml` 生成/修改，变更写回代码库草稿；
 - 不依赖 git，不执行构建/测试流水线，不依赖办公云。
 
@@ -25,7 +25,7 @@ Application
 ├── codebase                 引用的代码库（缺省与 name 同名）
 ├── manifest                 代码库 app.yaml 的解析结果
 ├── status                   draft | published
-├── preview_url / access_url 由 Runtime 提供
+├── preview_url / access_url 由 Runner 提供
 ├── created_at / updated_at
 └── published                 {version, published_at, url}
 ```
@@ -38,7 +38,7 @@ Application
 ├── codebases/<代码库>/files/<路径>                 草稿代码与 app.yaml
 ├── applications/<应用>.json                        应用元数据、codebase 引用与发布指针
 ├── applications/<应用>/published/<版本>/<路径>      发布快照（代码 + manifest）
-├── applications/<应用>/records/<实体>/<记录>.json   记录（Runtime 写入）
+├── applications/<应用>/records/<实体>/<记录>.json   记录（Runner 写入）
 └── assistant/sessions/<会话>.json                  会话对应的 pi Agent 与同步状态
 ```
 
@@ -56,7 +56,7 @@ Application
 | GET | `/assistant/sessions/{sessionId}/codebase/changes?codebase=` | 列出沙箱与代码库的差异 |
 | POST | `/assistant/sessions/{sessionId}/codebase/apply` | 把沙箱变更写回代码库草稿 |
 | DELETE | `/assistant/sessions/{sessionId}` | 释放会话对应 Agent |
-| POST | `/applications/{app}/run` | 启动/返回 Runtime 预览地址 |
+| POST | `/applications/{app}/run` | 启动/返回 Runner 预览地址 |
 | POST | `/applications/{app}/publish` | 冻结发布快照并返回访问链接 |
 
 详细请求/响应见 [provider 接口参考](../api-references/provider.md)。
@@ -91,11 +91,11 @@ Application
 
 ## 运行与发布
 
-- Provider 不直接执行应用；`POST /applications/{app}/run` 返回 Runtime 预览地址（读取应用绑定代码库的当前草稿），可带访问参数或短期票据；
+- Provider 不直接执行应用；`POST /applications/{app}/run` 返回 Runner 预览地址（读取应用绑定代码库的当前草稿），可带访问参数或短期票据；
 - `POST /applications/{app}/publish`：把应用绑定代码库的当前草稿（含 `app.yaml` 与全部文件）复制到 `applications/<app>/published/<version>/`，更新应用发布指针，返回 `{version, url, published_at}`；
 - 发布前校验 `app.yaml` 结构与入口 `index.html`；`app.yaml` 的 `name` 应与应用 `name` 一致；
-- 发布快照不可变；再次发布生成新版本并切换 Runtime 的 `access_url`；
-- Runtime 读取代码库草稿与发布快照可通过 Provider 内部只读接口或共享桶前缀，二选一在实现阶段定稿；用户侧只接触公开访问链接。
+- 发布快照不可变；再次发布生成新版本并切换 Runner 的 `access_url`；
+- Runner 读取代码库草稿与发布快照可通过 Provider 内部只读接口或共享桶前缀，二选一在实现阶段定稿；用户侧只接触公开访问链接。
 
 ## 内容交付协议与 Gitea 位置
 
@@ -104,16 +104,16 @@ Application
 ### MVP 做法
 
 - 草稿仍存 Provider（`codebases/<代码库>/files/`），发布仍冻结为本服务的不可变快照（`applications/<应用>/published/<版本>/`）；
-- 快照与草稿的对外读路径对齐学习云的内容端点约定（见 [runtime 开发指南](runtime.md) 与 [runtime 接口参考](../api-references/runtime.md)）：流式输出、扩展名定 `Content-Type`、`nosniff`、Range/206、ETag/304、按版本控制缓存、拒绝路径穿越、不暴露元文件；
+- 快照与草稿的对外读路径对齐学习云的内容端点约定（见 [runner 开发指南](runner.md) 与 [runner 接口参考](../api-references/runner.md)）：流式输出、扩展名定 `Content-Type`、`nosniff`、Range/206、ETag/304、按版本控制缓存、拒绝路径穿越、不暴露元文件；
 - 发布前做静态依赖检查：入口 `index.html` 存在，入口引用的相对路径资源在草稿中存在（只做文本匹配，不执行脚本）；
-- 把「内容来源」抽象为接口（快照目录是一个实现），Runtime 的预览/发布路由不依赖具体存储。
+- 把「内容来源」抽象为接口（快照目录是一个实现），Runner 的预览/发布路由不依赖具体存储。
 
 ### 后续：Gitea 作为代码库正本（方案 B）
 
 - 触发条件：`qtcloud-gitea` 网关与写入机器人、独立组织就绪，且确有 git 历史/评审/回退需求；
 - 形态：代码库绑定 `repo` 与分支，草稿是分支，发布是不可变 tag 或 commit ref，`Application.published` 记录 `{version, ref, url}`，Provider 不再保存发布快照文件；
 - 不做方案 A（Provider 存草稿、发布时再推到 Gitea）：两套正本会增加同步与排障面，收益有限；
-- 记录存储不受影响，仍在 Runtime 的 `applications/<应用>/records/`。
+- 记录存储不受影响，仍在 Runner 的 `applications/<应用>/records/`。
 
 ### 要提前避开的坑（学习云经验）
 
@@ -123,7 +123,7 @@ Application
 
 ## 配置与运行
 
-沿用现有环境变量（`LISTEN_ADDR`、`QTCLOUD_CODE_STORE_*`、`QTCLOUD_CODE_OSS_*`、`QTCLOUD_CODE_AUTH_*`、`QTCLOUD_PI_*`），新增与 Runtime 对接的基址（建议 `QTCLOUD_CODE_RUNTIME_BASE_URL`、公开访问域名配置）在实现时补充。未配置鉴权时不挂载业务路由；未配置 `QTCLOUD_PI_BASE_URL` 时 assistant 不启用。
+沿用现有环境变量（`LISTEN_ADDR`、`QTCLOUD_CODE_STORE_*`、`QTCLOUD_CODE_OSS_*`、`QTCLOUD_CODE_AUTH_*`、`QTCLOUD_PI_*`），新增与 Runner 对接的基址（建议 `QTCLOUD_CODE_RUNNER_BASE_URL`、公开访问域名配置）在实现时补充。未配置鉴权时不挂载业务路由；未配置 `QTCLOUD_PI_BASE_URL` 时 assistant 不启用。
 
 ## 校验
 

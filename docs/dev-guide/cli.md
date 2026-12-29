@@ -72,4 +72,4 @@ cargo run -- review .
 cargo run -- audit .
 ```
 
-新增 `app` 命令后补 mock/fake HTTP 客户端测试，覆盖 create/pull/push/run/publish 与错误分支；命令行端到端验收可在本地起 Provider + Runtime 后跑通班级管理应用。发版走 `cli/*` tag。
+新增 `app` 命令后补 mock/fake HTTP 客户端测试，覆盖 create/pull/push/run/publish 与错误分支；命令行端到端验收可在本地起 Provider + Runner 后跑通班级管理应用。发版走 `cli/*` tag。

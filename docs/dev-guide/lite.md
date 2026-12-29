@@ -31,7 +31,7 @@
 三块内容：
 
 1. **对话区**：复用现有 `AssistantPage` 的流式消息、会话标识与新会话逻辑；从 `GET /applications/{app}` 取得 `codebase`，请求体改为 `{message, codebase}`；回复结束后拉 `codebase/changes`，展示待写回变更，确认后调 `codebase/apply` 写回草稿；
-2. **预览区**：读取 `preview_url`，渲染当前草稿；优先嵌入 Runtime 多文件预览（iframe），不再只限单文件 `srcdoc`；
+2. **预览区**：读取 `preview_url`，渲染当前草稿；优先嵌入 Runner 多文件预览（iframe），不再只限单文件 `srcdoc`；
 3. **发布区**：显示发布状态与访问链接；点「发布」调 `POST /applications/{app}/publish`，成功后展示/复制链接；再次发布覆盖快照并更新链接指向。
 
 ## 复用与改造现有代码

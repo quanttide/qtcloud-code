@@ -1,7 +1,12 @@
-# TODO 实验室成果迁移
+# TODO
 
-步骤说明见 [ROADMAP](docs/dev-guide/roadmap.md)，决策结论见 [AGENTS](./AGENTS.md)。
+## [v0.4.0-alpha.3]
 
-本轮全部完成：阶段一至收尾——reflect 接线（slice/trace/graph AST + `reflect::lang` 多语言定位）、证据主线落地（`src/evidence.rs`）、D10 graph 契约与 search.rs 快照、D15 拆解与 ListRules 废弃、D8/D9/D11 验收（254 单测全绿、线覆盖 92.72%）。
+### Added
 
-下轮事项登记在 [ROADMAP](docs/dev-guide/roadmap.md) 下轮 backlog。
+- [ ] app 命令组骨架与 Provider 客户端（基址、鉴权头、错误、JSON 输出）
+- [ ] app create / app list 对接应用接口
+- [ ] app pull / app push 对接应用绑定的代码库文件接口
+- [ ] app validate 校验 manifest 与文件清单
+- [ ] app run / app publish 输出预览地址与访问链接
+- [ ] mock / 集成测试与文档同步
