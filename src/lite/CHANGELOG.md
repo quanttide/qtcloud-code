@@ -2,6 +2,15 @@
 
 本 scope 为 `lite`（编程云轻量入口），版本号与 tag 由用户定；发布走 `lite/*` tag 触发 `deploy-lite.yml`。
 
+## [0.1.0-alpha.10] — 2026-12-29
+
+### Changed
+
+- **应用工作台**：默认页改为应用列表（`GET /applications`），卡片展示标题、名称、说明、状态（草稿 / 已发布）、更新时间与访问链接；空态引导创建应用；创建表单（应用标识、标题、说明、首条需求）调 `POST /applications` 后打开应用详情并自动发送首条需求；列表/详情路由 `#/apps/{app}`
+- **应用详情**：对话复用 assistant SSE 流式消息，请求体改为 `{message, codebase}`，回复后拉 `codebase/changes` 并展示待写回变更，确认后 `codebase/apply` 写回并刷新预览；预览区按 `POST /applications/{app}/run` 返回的 `preview_url` 嵌入 Runner 多文件 iframe；发布区调 `POST /applications/{app}/publish` 展示/复制访问链接与版本
+- **API 客户端**：`/applications*`、`/codebases/{codebase}/files*`、`/assistant/sessions/{id}/codebase/*`、`run`、`publish`；错误提示本地化（401/403/404/409/422）；保留身份云登录与连接配置（只存服务地址）
+- **下线旧页面**：删除「助手」「代码」一级页面与导航；旧 `AssistantPage.tsx` / `CodePage.tsx` 及旧接口函数移除；新增应用列表/详情与对应测试
+
 ## [0.1.0-alpha.8] — 2026-12-27
 
 ### Changed

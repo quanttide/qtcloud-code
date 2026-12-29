@@ -7,36 +7,34 @@ export type ConnectionConfig = {
   token: string // 身份云访问令牌（Bearer）
 }
 
-export type Codebase = {
-  id: string
+export type Published = {
+  version: string
+  published_at: string
+  url: string
+}
+
+export type Application = {
   name: string
   title: string
   description: string
-  target: string
-  created_at: string
-  updated_at: string
-}
-
-export type Deliverable = {
-  id: string
   codebase: string
-  title: string
-  summary: string
-  base: string
-  target: string
+  manifest?: unknown
   status: string
+  preview_url: string
+  access_url: string
+  published?: Published
   created_at: string
   updated_at: string
 }
 
-export type DeliverableFile = {
+export type CodebaseFile = {
   name: string
   size: number
   etag: string
   updated_at: string
 }
 
-export type DeliverableChange = {
+export type FileChange = {
   action: 'create' | 'update' | 'delete' | string
   path: string
   size?: number
@@ -44,20 +42,33 @@ export type DeliverableChange = {
 
 export type ApplyResult = {
   codebase: string
-  deliverable: string
   applied: number
-  changes: DeliverableChange[]
+  changes: FileChange[]
+}
+
+export type RunResult = {
+  app: string
+  preview_url: string
+}
+
+export type PublishResult = {
+  app: string
+  version: string
+  url: string
+  published_at: string
 }
 
 export class ApiError extends Error {
   status: number
   code: string
+  details?: unknown
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, details?: unknown) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.details = details
   }
 }
 
@@ -120,13 +131,17 @@ function headersOf(config: ConnectionConfig, accept = 'application/json'): Recor
 async function responseError(response: Response): Promise<ApiError> {
   let code = ''
   let message = ''
+  let details: unknown
   try {
     const raw = await response.text()
     if (raw) {
       try {
-        const parsed = JSON.parse(raw) as { error?: { code?: string; message?: string } }
+        const parsed = JSON.parse(raw) as {
+          error?: { code?: string; message?: string; details?: unknown }
+        }
         code = parsed.error?.code ?? ''
         message = parsed.error?.message ?? ''
+        details = parsed.error?.details
       } catch {
         message = raw
       }
@@ -135,7 +150,7 @@ async function responseError(response: Response): Promise<ApiError> {
     // 忽略读取失败
   }
   if (!message) message = response.statusText || `请求失败（${response.status}）`
-  return new ApiError(response.status, code || 'request_failed', message)
+  return new ApiError(response.status, code || 'request_failed', message, details)
 }
 
 async function requestJson<T>(config: ConnectionConfig, path: string, init?: RequestInit): Promise<T> {
@@ -152,46 +167,83 @@ async function requestJson<T>(config: ConnectionConfig, path: string, init?: Req
   return (await response.json()) as T
 }
 
-export function listCodebases(config: ConnectionConfig): Promise<Codebase[]> {
-  return requestJson<{ codebases: Codebase[] }>(config, '/codebases').then((data) => data.codebases ?? [])
+export function userFacingError(error: unknown, fallback: string): string {
+  if (error instanceof ApiError) {
+    switch (error.status) {
+      case 401:
+        return '登录已过期，请重新登录'
+      case 403:
+        return '没有权限执行该操作'
+      case 404:
+        return '目标不存在或已下线'
+      case 409:
+        return '操作冲突，请稍后重试'
+      case 422:
+        return error.message || '内容不合法，请检查应用结构'
+      default:
+        return error.message || fallback
+    }
+  }
+  if (error instanceof Error && error.message) return error.message
+  return fallback
 }
 
-export function listDeliverables(config: ConnectionConfig, codebase: string): Promise<Deliverable[]> {
-  return requestJson<{ deliverables: Deliverable[] }>(
-    config,
-    `/codebases/${encodeURIComponent(codebase)}/deliverables`,
-  ).then((data) => data.deliverables ?? [])
+export function listApplications(config: ConnectionConfig): Promise<Application[]> {
+  return requestJson<{ applications: Application[] }>(config, '/applications').then(
+    (data) => data.applications ?? [],
+  )
 }
 
-export function listFiles(
+export function getApplication(config: ConnectionConfig, app: string): Promise<Application> {
+  return requestJson<Application>(config, `/applications/${encodeURIComponent(app)}`)
+}
+
+export function createApplication(
+  config: ConnectionConfig,
+  input: { name: string; title: string; description?: string },
+): Promise<Application> {
+  return requestJson<Application>(config, '/applications', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+}
+
+export function runApplication(config: ConnectionConfig, app: string): Promise<RunResult> {
+  return requestJson<RunResult>(config, `/applications/${encodeURIComponent(app)}/run`, {
+    method: 'POST',
+  })
+}
+
+export function publishApplication(config: ConnectionConfig, app: string): Promise<PublishResult> {
+  return requestJson<PublishResult>(config, `/applications/${encodeURIComponent(app)}/publish`, {
+    method: 'POST',
+  })
+}
+
+export function listCodebaseFiles(
   config: ConnectionConfig,
   codebase: string,
-  deliverable: string,
-): Promise<DeliverableFile[]> {
-  return requestJson<{ files: DeliverableFile[] }>(
+): Promise<CodebaseFile[]> {
+  return requestJson<{ files: CodebaseFile[] }>(
     config,
-    `/codebases/${encodeURIComponent(codebase)}/deliverables/${encodeURIComponent(deliverable)}/files`,
+    `/codebases/${encodeURIComponent(codebase)}/files`,
   ).then((data) => data.files ?? [])
 }
 
-export async function fetchFileText(
+export async function fetchCodebaseFile(
   config: ConnectionConfig,
   codebase: string,
-  deliverable: string,
   path: string,
 ): Promise<string> {
   let response: Response
   try {
-    const encodedPath = path
-      .split('/')
-      .map((segment) => encodeURIComponent(segment))
-      .join('/')
     response = await fetch(
       apiUrl(
         config,
-        `/codebases/${encodeURIComponent(codebase)}/deliverables/${encodeURIComponent(deliverable)}/files/${encodedPath}`,
+        `/codebases/${encodeURIComponent(codebase)}/files/${encodeURIComponent(path)}`,
       ),
-      { headers: headersOf(config, 'text/html, text/plain;q=0.9, */*;q=0.8') },
+      { headers: headersOf(config, 'text/plain, */*;q=0.8') },
     )
   } catch {
     throw new ApiError(0, 'network_error', '无法连接服务，请检查服务地址与网络')
@@ -226,10 +278,7 @@ function eventErrorMessage(payload: unknown, fallback: string): string {
   return fallback
 }
 
-function handleSseBlock(
-  block: string,
-  onText: (text: string) => void,
-): string {
+function handleSseBlock(block: string, onText: (text: string) => void): string {
   if (!block.trim()) return ''
   let event = ''
   const dataLines: string[] = []
@@ -258,7 +307,7 @@ function handleSseBlock(
 export async function sendAssistantMessage(
   config: ConnectionConfig,
   sessionId: string,
-  input: { message: string; codebase?: string; deliverable?: string },
+  input: { message: string; codebase?: string },
   onText?: (text: string) => void,
 ): Promise<string> {
   let response: Response
@@ -310,32 +359,30 @@ export async function sendAssistantMessage(
   return full
 }
 
-export function listDeliverableChanges(
+export function listCodebaseChanges(
   config: ConnectionConfig,
   sessionId: string,
   codebase: string,
-  deliverable: string,
-): Promise<DeliverableChange[]> {
-  const query = new URLSearchParams({ codebase, deliverable }).toString()
-  return requestJson<{ changes: DeliverableChange[] }>(
+): Promise<FileChange[]> {
+  const query = new URLSearchParams({ codebase }).toString()
+  return requestJson<{ codebase: string; changes: FileChange[] }>(
     config,
-    `/assistant/sessions/${encodeURIComponent(sessionId)}/deliverable/changes?${query}`,
+    `/assistant/sessions/${encodeURIComponent(sessionId)}/codebase/changes?${query}`,
   ).then((data) => data.changes ?? [])
 }
 
-export function applyDeliverableChanges(
+export function applyCodebaseChanges(
   config: ConnectionConfig,
   sessionId: string,
   codebase: string,
-  deliverable: string,
 ): Promise<ApplyResult> {
   return requestJson<ApplyResult>(
     config,
-    `/assistant/sessions/${encodeURIComponent(sessionId)}/deliverable/apply`,
+    `/assistant/sessions/${encodeURIComponent(sessionId)}/codebase/apply`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ codebase, deliverable }),
+      body: JSON.stringify({ codebase }),
     },
   )
 }
@@ -351,9 +398,4 @@ export async function deleteSession(config: ConnectionConfig, sessionId: string)
     throw new ApiError(0, 'network_error', '无法连接服务，请检查服务地址与网络')
   }
   if (!response.ok) throw await responseError(response)
-}
-
-export function isHtmlFile(name: string): boolean {
-  const lower = name.toLowerCase()
-  return lower.endsWith('.html') || lower.endsWith('.htm')
 }

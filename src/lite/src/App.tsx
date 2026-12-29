@@ -1,19 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AuthError, WAKING_HINT, useAuth } from 'react-quanttide-auth'
 import { loadConfig, normalizeBaseUrl, saveConfig } from './api/codeClient'
-import AssistantPage from './pages/AssistantPage'
-import CodePage from './pages/CodePage'
+import ApplicationDetailPage from './pages/ApplicationDetailPage'
+import ApplicationListPage from './pages/ApplicationListPage'
 
-export type PageKey = 'assistant' | 'code'
+type Route =
+  | { page: 'list' }
+  | { page: 'detail'; app: string }
 
-function pageFromHash(): PageKey {
-  if (typeof window === 'undefined') return 'assistant'
-  return window.location.hash.startsWith('#code') ? 'code' : 'assistant'
+function routeFromHash(): Route {
+  if (typeof window === 'undefined') return { page: 'list' }
+  const match = window.location.hash.match(/^#\/apps\/([^/?#]+)/)
+  if (!match) return { page: 'list' }
+  try {
+    const app = decodeURIComponent(match[1])
+    return app ? { page: 'detail', app } : { page: 'list' }
+  } catch {
+    return { page: 'list' }
+  }
 }
 
 export default function App() {
   const auth = useAuth()
-  const [page, setPage] = useState<PageKey>(pageFromHash)
+  const [route, setRoute] = useState<Route>(routeFromHash)
+  const [initialPrompt, setInitialPrompt] = useState<{ app: string; prompt: string } | null>(null)
   const [savedBaseUrl, setSavedBaseUrl] = useState(() => loadConfig().baseUrl)
   const [baseUrl, setBaseUrl] = useState(savedBaseUrl)
   const [username, setUsername] = useState('')
@@ -22,14 +32,21 @@ export default function App() {
   const [loggingIn, setLoggingIn] = useState(false)
 
   useEffect(() => {
-    const onHashChange = () => setPage(pageFromHash())
+    const onHashChange = () => setRoute(routeFromHash())
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
-  const navigate = (next: PageKey) => {
-    setPage(next)
-    if (typeof window !== 'undefined') window.location.hash = `#${next}`
+  const openList = () => {
+    setInitialPrompt(null)
+    setRoute({ page: 'list' })
+    if (typeof window !== 'undefined') window.location.hash = '#/apps'
+  }
+
+  const openDetail = (app: string, prompt?: string) => {
+    setInitialPrompt(prompt ? { app, prompt } : null)
+    setRoute({ page: 'detail', app })
+    if (typeof window !== 'undefined') window.location.hash = `#/apps/${encodeURIComponent(app)}`
   }
 
   const connect = () => {
@@ -56,30 +73,15 @@ export default function App() {
     }
   }
 
-  const config = { baseUrl: savedBaseUrl, token: auth.token ?? '' }
+  const config = useMemo(
+    () => ({ baseUrl: savedBaseUrl, token: auth.token ?? '' }),
+    [savedBaseUrl, auth.token],
+  )
 
   return (
     <div className="liteApp">
       <header className="liteHeader">
         <h1>编程云 Lite</h1>
-        <nav className="liteNav" aria-label="主导航">
-          <button
-            type="button"
-            className={page === 'assistant' ? 'navItem navItem--active' : 'navItem'}
-            aria-current={page === 'assistant' ? 'page' : undefined}
-            onClick={() => navigate('assistant')}
-          >
-            助手
-          </button>
-          <button
-            type="button"
-            className={page === 'code' ? 'navItem navItem--active' : 'navItem'}
-            aria-current={page === 'code' ? 'page' : undefined}
-            onClick={() => navigate('code')}
-          >
-            代码
-          </button>
-        </nav>
       </header>
 
       <section className="connectionBar" aria-label="连接配置">
@@ -130,7 +132,17 @@ export default function App() {
       )}
 
       <main className="liteMain">
-        {page === 'assistant' ? <AssistantPage config={config} /> : <CodePage config={config} />}
+        {route.page === 'detail' ? (
+          <ApplicationDetailPage
+            config={config}
+            appName={route.app}
+            initialPrompt={initialPrompt?.app === route.app ? initialPrompt.prompt : undefined}
+            onBack={openList}
+            onInitialPromptConsumed={() => setInitialPrompt(null)}
+          />
+        ) : (
+          <ApplicationListPage config={config} onOpenApp={openDetail} />
+        )}
       </main>
     </div>
   )

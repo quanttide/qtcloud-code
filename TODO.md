@@ -12,7 +12,7 @@
 | 端 | 版本字段 | 最新 tag | 已有技术能力 |
 | :-- | :-- | :-- | :-- |
 | provider | 无常驻版本文件（CHANGELOG 定版） | `provider/v0.1.0-alpha.7` | `codebase` 与代码库文件直挂、`applications`、`run` / `publish`、内部只读内容接口、assistant `codebase` 上下文、身份云服务 JWT、file/OSS 存储；旧 `codebase → deliverable → files` 面冻结 |
-| lite | 无版本字段 | `lite/v0.1.0-alpha.8` | 「助手 / 代码」两页、身份云登录、assistant SSE 与写回、单文件 HTML iframe 预览 |
+| lite | 无版本字段（CHANGELOG 定版 `0.1.0-alpha.10`） | `lite/v0.1.0-alpha.8`（新版本未发 tag） | 应用工作台：应用列表、创建（含首条需求）、详情（对话写回 + Runner iframe 预览 + 发布链接）、身份云登录 |
 | studio | `pubspec.yaml` = `0.1.0-alpha.3` | `studio/v0.1.0-alpha.3` | 侧边导航「预览」「架构」、身份云登录、架构图 |
 | cli | `Cargo.toml` = `0.4.0-alpha.5` | `cli/v0.4.0-alpha.2`（新版本未发 tag） | `app create/list/pull/push/validate/run/publish`；audit / review / reflect / assess / scaffold / refactor / contract |
 | site | 无版本字段 | 无 | 旧六项能力介绍页（静态部署链路已有） |

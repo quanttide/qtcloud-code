@@ -2,7 +2,7 @@
 
 `src/lite` 是编程云 Lite（Vite + React + TypeScript）。MVP 目标下，它是用户的应用工作台：**应用列表 → 应用详情（对话 + 预览 + 发布）**。页面参考见 [lite 页面参考](../api-references/lite.md)。
 
-> **迁移状态**：当前实现仍是「助手」「代码」两页，按代码库/交付物/文件浏览并用单文件 `srcdoc` 预览。升级时保留 assistant SSE 解析与 iframe 预览，改为面向应用的页面与接口。
+> **迁移状态**：`0.1.0-alpha.10` 已升级为应用工作台：应用列表（`#/apps`）→ 应用详情（`#/apps/{app}`：对话与写回、Runner 多文件预览 iframe、发布与链接）；旧「助手」「代码」页已下线，旧接口函数与单文件 `srcdoc` 预览已移除。
 
 ## 目标定位
 
@@ -38,10 +38,10 @@
 
 | 现有文件 | 迁移做法 |
 |:---------|:---------|
-| `src/App.tsx` | 从「助手 / 代码」导航改为应用列表与应用详情路由；保留连接配置与身份云登录区 |
-| `src/pages/AssistantPage.tsx` | 改造成应用详情里的对话组件；上下文从 `codebase/deliverable` 改为 `app`；消息、变更、写回、新会话逻辑可复用 |
-| `src/pages/CodePage.tsx` | 不再进入 MVP 主流程；可折叠为应用详情里的「代码」调试抽屉或删除 |
-| `src/api/codeClient.ts` | 保留请求封装、`ApiError`、SSE 解析；接口改为 `/applications*`、`/codebases/{codebase}/files*`、`/assistant/sessions/{id}/codebase/*`、`run`、`publish` |
+| `src/App.tsx` | 已改为应用列表与应用详情路由（`#/apps` / `#/apps/{app}`）；保留连接配置与身份云登录区 |
+| `src/pages/AssistantPage.tsx` | 已删除；对话与写回逻辑并入 `ApplicationDetailPage.tsx` |
+| `src/pages/CodePage.tsx` | 已删除，退出 MVP 主流程 |
+| `src/api/codeClient.ts` | 保留请求封装、`ApiError`、SSE 解析；接口已改为 `/applications*`、`/codebases/{codebase}/files*`、`/assistant/sessions/{id}/codebase/*`、`run`、`publish`，并补 `userFacingError` 本地化错误 |
 | 旧架构图/文件预览 | 架构图已移到 Studio；文件列表不再作为一级页面 |
 
 ## SSE 与错误

@@ -41,7 +41,7 @@ MVP 明确不做：独立低代码编辑器、组件市场、工作流引擎、�
 当前只有预发布 alpha，尚无正式版：
 
 - provider `0.1.0-alpha.5`（旧「代码库 → 交付物」模型与 assistant）
-- lite `0.1.0-alpha.8`（「助手 / 代码」两页）
+- lite `0.1.0-alpha.10`（应用工作台：列表/创建/详情；最新 tag 仍为 `lite/v0.1.0-alpha.8`）
 - studio `0.1.0-alpha.3`（侧边导航「预览」「架构」与身份云登录）
 - cli `0.4.0-alpha.5`（含 `app` 命令组；最新 tag 仍为 `cli/v0.4.0-alpha.2`）
 - site 未发布（旧六项能力介绍页）
