@@ -2,7 +2,7 @@
 
 `src/runner` 是编程云 MVP 的最小运行环境：运行应用草稿/发布快照、读取 `app.yaml` 结构声明、提供记录 CRUD 与表单/表格能力。草稿文件来自应用绑定的代码库，发布快照与记录归应用。**不依赖办公云**，记录存储与视图渲染都在编程云内部完成。
 
-> **状态**：MVP 目标接口，尚未实现。开发说明见 [runner 开发指南](../dev-guide/runner.md)。
+> **状态**：`v0.1.0-alpha.1` 已实现 `/preview/{app}/...`、`/a/{app}/...` 静态服务与 `/healthz`；`/api/{app}/schema`、记录 CRUD、视图与 SDK 为 MVP 目标接口，在 alpha.2/alpha.3 实现。开发说明见 [runner 开发指南](../dev-guide/runner.md)。
 
 ## 基础信息
 

@@ -124,7 +124,7 @@ Application
 
 ## 配置与运行
 
-沿用现有环境变量（`LISTEN_ADDR`、`QTCLOUD_CODE_STORE_*`、`QTCLOUD_CODE_OSS_*`、`QTCLOUD_CODE_AUTH_*`、`QTCLOUD_PI_*`），新增与 Runner 对接的基址（建议 `QTCLOUD_CODE_RUNNER_BASE_URL`、公开访问域名配置）在实现时补充。未配置鉴权时不挂载业务路由；未配置 `QTCLOUD_PI_BASE_URL` 时 assistant 不启用。
+沿用现有环境变量（`LISTEN_ADDR`、`QTCLOUD_CODE_STORE_*`、`QTCLOUD_CODE_OSS_*`、`QTCLOUD_CODE_AUTH_*`、`QTCLOUD_PI_*`），并新增 `QTCLOUD_CODE_RUNNER_BASE_URL`（Runner 基址，用于 `run` / `publish` 生成预览与访问链接；未配置时两者回 `502 upstream_unavailable`）。未配置鉴权时不挂载业务路由；未配置 `QTCLOUD_PI_BASE_URL` 时 assistant 不启用。
 
 ## 校验
 

@@ -2,7 +2,7 @@
 
 `src/runner` 是 MVP 新增的最小运行环境（Go 实现）：让生成的应用真正跑起来，并自带一层显性化的表单/表格与记录存储。它**不依赖办公云**，借鉴的是办公云把结构显性化的思路。
 
-> **状态**：MVP 目标端位，尚未实现。本文定稿后作为实现基线。接口与 manifest 规范见 [runner 接口参考](../api-references/runner.md)。
+> **状态**：`v0.1.0-alpha.1` 已实现 Go 工程骨架、Provider 内容来源与 `/preview` `/a` 静态服务（内容交付协议）；manifest、记录 CRUD 与视图/SDK 在 alpha.2/alpha.3 实现。接口与 manifest 规范见 [runner 接口参考](../api-references/runner.md)。
 
 ## 职责
 

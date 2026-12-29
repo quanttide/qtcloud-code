@@ -4,7 +4,8 @@
 
 ## 当前基线
 
-- `src/runner` 尚未建立代码、版本字段与 tag；仅规划文档（`docs/dev-guide/runner.md`、`docs/api-references/runner.md`）。
+- 版本：`0.1.0-alpha.1`（`src/runner/CHANGELOG.md` 定版；尚未打 tag，部署与 CI 在 alpha.3）；无版本字段。
+- 已有：Go 工程骨架、`/healthz`、Provider 只读内容来源（`internal/provider`）、`/preview/{app}/...` 与 `/a/{app}/...` 静态服务与内容交付协议。
 - 依赖：Provider 只读内容来源（草稿 `codebases/<codebase>/files/`、发布快照 `applications/<app>/published/<version>/`）与 `manifest`。
 
 ## 目标契约
@@ -20,10 +21,10 @@
 
 ### `v0.1.0-alpha.1`：骨架与静态运行
 
-- [ ] Go 工程骨架、配置加载、`/healthz` 与路由挂载
-- [ ] Provider 只读内容来源接口（草稿/发布快照/manifest）
-- [ ] `/preview/{app}/` 与 `/a/{app}/` 多文件静态服务、SPA 回退与内容交付协议
-- [ ] 测试：静态协议（Content-Type、Range/206、304、HEAD、路径穿越、元文件、SPA 回退）与 `go test ./...` 绿
+- [x] Go 工程骨架、配置加载、`/healthz` 与路由挂载
+- [x] Provider 只读内容来源接口（草稿/发布快照文件；manifest 读取随 alpha.2 补）
+- [x] `/preview/{app}/` 与 `/a/{app}/` 多文件静态服务、SPA 回退与内容交付协议
+- [x] 测试：静态协议（Content-Type、Range/206、304、HEAD、路径穿越、元文件、SPA 回退、草稿/发布隔离、上游失败）与 `go test ./...` 绿
 
 ### `v0.1.0-alpha.2`：manifest 与记录
 

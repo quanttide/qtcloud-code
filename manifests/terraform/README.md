@@ -25,6 +25,19 @@ terraform init \
 - 环境变量：`QTCLOUD_CODE_STORE_DRIVER=oss`、`QTCLOUD_CODE_STORE_PATH=qtcloud-code-provider`、`QTCLOUD_CODE_OSS_*`（AK/SK 由 workflow 从 org secrets 注入，明文落 tfstate）、`QTCLOUD_CODE_AUTH_JWKS_URL`（默认 `https://api.quanttide.com/qtcloud-auth/jwks`，用于验身份云服务 JWT）
 - 当前骨架不调用 qtcloud-pi、未挂 VPC；接入 assistant 与 pi 时再读取 `quanttide-platform/terraform.tfstate` 的 VPC、交换机与安全组
 
+## API 网关路由（手工维护，不在 terraform state）
+
+线上 `api.quanttide.com` 为阿里云 API 网关共享实例（分组 `qtcloud`，ID `34c138c4bec1405d942a57d9bb5ede37`），路由按「方法 + 路径」逐条手工维护并 `DeployApi` 到 `RELEASE`。
+
+`provider/v0.1.0-alpha.6` 起已登记（均透传 `Authorization`；`PUT` 另透传 `If-Match`；`internal` 透传查询参数 `source`，`assistant codebase/changes` 透传 `codebase`）：
+
+- `GET`/`POST /qtcloud-code/applications`、`GET`/`DELETE /qtcloud-code/applications/{app}`、`POST /qtcloud-code/applications/{app}/run`、`POST /qtcloud-code/applications/{app}/publish`
+- `GET /qtcloud-code/codebases/{codebase}/files`、`GET`/`PUT`/`DELETE /qtcloud-code/codebases/{codebase}/files/{path}`
+- `GET /qtcloud-code/internal/applications/{app}/manifest`、`GET /qtcloud-code/internal/applications/{app}/files`、`GET /qtcloud-code/internal/applications/{app}/files/{path}`
+- `GET /qtcloud-code/assistant/sessions/{sessionId}/codebase/changes`、`POST /qtcloud-code/assistant/sessions/{sessionId}/codebase/apply`
+
+注意：网关路径参数 `{path}` 只匹配单段；多段文件路径须在 URL 中以 `%2F` 编码（Provider 侧按解码后的相对路径处理）。
+
 ## 证书
 
 - `code.cloud.quanttide.com`：复用 `*.cloud.quanttide.com` 泛域名证书
