@@ -134,6 +134,7 @@ jobs:
             -target=alicloud_oss_bucket_acl.runner \
             -target=module.runner \
             -target=alicloud_cdn_domain_new.runner \
+            -target=alicloud_cdn_domain_config.runner_origin_host \
             -target=alicloud_cdn_domain_config.runner_no_cache \
             -target=alicloud_cdn_domain_config.runner_https_force \
             -target=alicloud_alidns_record.runner

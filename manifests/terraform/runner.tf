@@ -78,6 +78,17 @@ resource "alicloud_cdn_domain_new" "runner" {
   }
 }
 
+# FC HTTP 触发器按 Host 路由，CDN 回源必须把 Host 设为触发器域名（而非加速域名）。
+resource "alicloud_cdn_domain_config" "runner_origin_host" {
+  domain_name   = alicloud_cdn_domain_new.runner.domain_name
+  function_name = "set_req_host_header"
+
+  function_args {
+    arg_name  = "domain_name"
+    arg_value = local.runner_trigger_host
+  }
+}
+
 # 运行环境既要服务草稿也要抛记录 API：CDN 只作入口与 HTTPS，缓存统一关闭（ttl=0），
 # 不按源站 Cache-Control 缓存，避免草稿与发布快照被边缘节点滞留。
 resource "alicloud_cdn_domain_config" "runner_no_cache" {
