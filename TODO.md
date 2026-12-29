@@ -16,7 +16,7 @@
 | studio | `pubspec.yaml` = `0.1.0-alpha.3` | `studio/v0.1.0-alpha.3` | 侧边导航「预览」「架构」、身份云登录、架构图 |
 | cli | `Cargo.toml` = `0.4.0-alpha.2` | `cli/v0.4.0-alpha.2` | audit / review / reflect / assess / scaffold / refactor / contract |
 | site | 无版本字段 | 无 | 旧六项能力介绍页（静态部署链路已有） |
-| runner | 无版本字段（CHANGELOG 定版） | 无（alpha.3 部署时打 tag） | `src/runner` 已建：`v0.1.0-alpha.1` 骨架、Provider 内容来源、`/preview` 与 `/a` 静态服务与内容交付协议 |
+| runner | 无版本字段（CHANGELOG 定版） | 无（alpha.3 部署时打 tag） | `src/runner`：`v0.1.0-alpha.2` 骨架、Provider 内容来源、`/preview` 与 `/a` 静态服务、manifest 校验、`/api/{app}/schema`、记录存储与 CRUD API |
 
 线上事实：provider、lite、studio、site 已有预发布部署链路（`deploy-provider.yml`、`deploy-lite.yml`、`release-studio.yml`、`deploy-site.yml`）；runner 尚未建仓/建桶/建域名。
 

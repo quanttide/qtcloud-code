@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.1.0-alpha.2] - 2026-12-29
+
+### Added
+
+- `app.yaml` manifest 解析与校验（`internal/manifest`）：实体、字段类型（`string/text/number/boolean/date/datetime/reference`）、`required`、`target` 与 `views`；`GET /api/{app}/schema` 返回 manifest，不合法回 `422 invalid_manifest` 带 `details`（默认读当前发布快照，未发布回退草稿；支持 `?source=draft|published`）
+- 记录存储：`internal/store.FileStore` 落盘 `applications/<app>/records/<entity>/<id>.json`，按应用隔离，原子写入；配置 `QTCLOUD_CODE_STORE_DRIVER`（仅 `file`）与 `QTCLOUD_CODE_STORE_PATH`（默认 `data`）
+- 记录 CRUD API：`GET/POST /api/{app}/records/{entity}`、`GET/PATCH/DELETE /api/{app}/records/{entity}/{id}`；记录形状 `{id, ...fields, created_at, updated_at}`；创建忽略请求体的 `id/created_at/updated_at`
+- 字段校验：未知字段、类型不符、必填缺失、日期/时间格式、引用目标不存在回 `400 invalid_record` 带 `details`；`reference` 目标必须已在目标实体存在
+- 列表查询：`limit`（默认 50，最大 200）、`offset`、按字段精确过滤（支持 number/boolean 比较），响应 `{records, total}`，按 `created_at` 升序
+- 测试：manifest 合法/非法矩阵、记录 CRUD 与校验、引用检查、过滤与分页、应用隔离、上游失败
+
 ## [0.1.0-alpha.1] - 2026-12-29
 
 ### Added

@@ -2,7 +2,7 @@
 
 `src/runner` 是编程云 MVP 的最小运行环境：运行应用草稿/发布快照、读取 `app.yaml` 结构声明、提供记录 CRUD 与表单/表格能力。草稿文件来自应用绑定的代码库，发布快照与记录归应用。**不依赖办公云**，记录存储与视图渲染都在编程云内部完成。
 
-> **状态**：`v0.1.0-alpha.1` 已实现 `/preview/{app}/...`、`/a/{app}/...` 静态服务与 `/healthz`；`/api/{app}/schema`、记录 CRUD、视图与 SDK 为 MVP 目标接口，在 alpha.2/alpha.3 实现。开发说明见 [runner 开发指南](../dev-guide/runner.md)。
+> **状态**：`v0.1.0-alpha.2` 已实现 `/preview/{app}/...`、`/a/{app}/...` 静态服务、`/healthz`、`/api/{app}/schema` 与记录 CRUD（`invalid_manifest` / `invalid_record` 带 `details`）；视图与 `/preview/{app}/__sdk.js` 薄 SDK 在 alpha.3 实现。开发说明见 [runner 开发指南](../dev-guide/runner.md)。
 
 ## 基础信息
 
@@ -28,6 +28,8 @@
 | GET | `/healthz` | 健康检查 |
 
 记录存储位于 `applications/<app>/records/<entity>/<id>.json`，按应用隔离；草稿预览与发布快照读写同一份记录。
+
+`/api/{app}/...` 使用的 manifest 默认读取当前发布快照的 `app.yaml`，应用尚未发布时回退绑定代码库草稿；可用查询参数 `source=draft|published` 显式指定（例如预览页调用时带 `source=draft`）。
 
 预览与发布访问只提供 GET/HEAD 静态资源；不通过路径读取其他应用的数据或文件。
 
@@ -135,7 +137,7 @@ views:
 
 - 校验字段类型、必填与 `reference` 目标存在；
 - 忽略请求体里的 `id`、`created_at`、`updated_at`；
-- 成功 `201` 返回完整记录；非法字段回 `400 invalid_record`。
+- 成功 `201` 返回完整记录；非法字段回 `400 invalid_record`，`details` 列出字段路径与原因（未知字段 / 类型不符 / 必填缺失 / 引用目标不存在）。
 
 ### 读取 / 更新 / 删除
 

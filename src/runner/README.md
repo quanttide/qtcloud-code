@@ -1,6 +1,6 @@
 # runner · 编程云最小运行环境
 
-`src/runner` 是编程云 MVP 的最小运行环境（Go）：让应用真正跑起来。当前 `v0.1.0-alpha.1` 提供静态内容服务——`/preview/{app}/...` 运行绑定代码库的当前草稿，`/a/{app}/...` 运行当前发布快照；内容来自 Provider 内部只读接口。manifest 校验、记录 CRUD 与表单/表格视图在后续 alpha 加入。
+`src/runner` 是编程云 MVP 的最小运行环境（Go）：让应用真正跑起来。当前 `v0.1.0-alpha.2` 提供静态内容服务——`/preview/{app}/...` 运行绑定代码库的当前草稿，`/a/{app}/...` 运行当前发布快照——以及 `app.yaml` manifest 解析校验与记录 CRUD API（按应用隔离）。内容来自 Provider 内部只读接口；表单/表格视图与薄 SDK 在 `v0.1.0-alpha.3` 加入。
 
 ## 运行
 
@@ -8,6 +8,7 @@
 LISTEN_ADDR=:8090 \
 QTCLOUD_CODE_PROVIDER_BASE_URL=https://api.quanttide.com/qtcloud-code \
 QTCLOUD_CODE_PROVIDER_TOKEN=<身份云服务令牌> \
+QTCLOUD_CODE_STORE_PATH=data \
 go run ./cmd/server
 ```
 
@@ -17,6 +18,8 @@ go run ./cmd/server
 | `QTCLOUD_CODE_PROVIDER_BASE_URL` | 必填 | Provider 基址（本地或线上 `https://api.quanttide.com/qtcloud-code`） |
 | `QTCLOUD_CODE_PROVIDER_TOKEN` | 无 | 调用 Provider 内部只读接口的身份云服务令牌（`code:provider`） |
 | `QTCLOUD_CODE_PROVIDER_TIMEOUT_SECONDS` | `30` | 读取 Provider 文件请求超时（秒） |
+| `QTCLOUD_CODE_STORE_DRIVER` | `file` | 记录存储驱动（当前仅 `file`） |
+| `QTCLOUD_CODE_STORE_PATH` | `data` | 记录存储目录；记录落在 `applications/<app>/records/<entity>/<id>.json` |
 
 令牌只在本服务持有，不下发浏览器或生成的应用。
 
@@ -27,8 +30,13 @@ go run ./cmd/server
 | GET / HEAD | `/preview/{app}/...` | 读取绑定代码库草稿（`source=draft`），多文件与 SPA 回退 |
 | GET / HEAD | `/a/{app}/...` | 读取当前发布快照（`source=published`） |
 | GET | `/healthz` | 健康检查：`{"status":"ok"}` |
+| GET | `/api/{app}/schema` | 返回 manifest；`?source=draft\|published` 可选（默认发布快照优先，未发布回退草稿） |
+| GET / POST | `/api/{app}/records/{entity}` | 查询（`limit`/`offset`/字段精确过滤）与创建记录 |
+| GET / PATCH / DELETE | `/api/{app}/records/{entity}/{id}` | 读取、部分更新、删除记录 |
 
 内容交付协议：按扩展名定 `Content-Type`（HTML 严格 `text/html`）、`X-Content-Type-Options: nosniff`、`Content-Disposition: inline`、`ETag`/`Last-Modified` 条件请求 304、单段 Range 206（不满足回 416）、拒绝路径穿越、不暴露 `README.md` 与 `SOURCE.txt`、SPA 回退只对无扩展名路径生效、预览 `no-store`、发布资源 `public` 缓存。
+
+记录字段按 manifest 校验：未知字段、类型不符、必填缺失、引用目标不存在回 `400 invalid_record`（带 `details`）；manifest 不合法回 `422 invalid_manifest`（带 `details`）。记录按应用隔离，草稿预览与发布访问共用同一份记录。
 
 ## 校验
 

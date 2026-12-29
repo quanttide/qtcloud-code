@@ -2,7 +2,7 @@
 
 `src/runner` 是 MVP 新增的最小运行环境（Go 实现）：让生成的应用真正跑起来，并自带一层显性化的表单/表格与记录存储。它**不依赖办公云**，借鉴的是办公云把结构显性化的思路。
 
-> **状态**：`v0.1.0-alpha.1` 已实现 Go 工程骨架、Provider 内容来源与 `/preview` `/a` 静态服务（内容交付协议）；manifest、记录 CRUD 与视图/SDK 在 alpha.2/alpha.3 实现。接口与 manifest 规范见 [runner 接口参考](../api-references/runner.md)。
+> **状态**：`v0.1.0-alpha.2` 已实现 Go 工程骨架、Provider 内容来源、`/preview` `/a` 静态服务（内容交付协议）、manifest 校验与 `/api/{app}/schema`、记录存储（file 驱动）与记录 CRUD；视图与薄 SDK 在 alpha.3 实现。接口与 manifest 规范见 [runner 接口参考](../api-references/runner.md)。
 
 ## 职责
 
@@ -98,7 +98,7 @@ MVP 以「声明式视图 + 薄 SDK」为最小集合，不做可视化编辑器
 | 变量 | 用途 |
 |:-----|:-----|
 | `LISTEN_ADDR` | 监听地址，默认 `:8090` |
-| `QTCLOUD_CODE_STORE_*` / `QTCLOUD_CODE_OSS_*` | 记录存储与读取快照的存储配置 |
+| `QTCLOUD_CODE_STORE_DRIVER` / `QTCLOUD_CODE_STORE_PATH` | 记录存储驱动（当前 `file`）与数据目录（`applications/<app>/records/...`）；OSS 在 alpha.3 部署时补 |
 | `QTCLOUD_CODE_PROVIDER_BASE_URL` | 读取应用元数据/快照的 Provider 基址 |
 | `QTCLOUD_CODE_AUTH_*` | 服务间鉴权配置 |
 | `QTCLOUD_CODE_RUNNER_PUBLIC_BASE` | 生成访问链接时使用的外部基址 |

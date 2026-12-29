@@ -4,8 +4,8 @@
 
 ## 当前基线
 
-- 版本：`0.1.0-alpha.1`（`src/runner/CHANGELOG.md` 定版；尚未打 tag，部署与 CI 在 alpha.3）；无版本字段。
-- 已有：Go 工程骨架、`/healthz`、Provider 只读内容来源（`internal/provider`）、`/preview/{app}/...` 与 `/a/{app}/...` 静态服务与内容交付协议。
+- 版本：`0.1.0-alpha.2`（`src/runner/CHANGELOG.md` 定版；尚未打 tag，部署与 CI 在 alpha.3）；无版本字段。
+- 已有：Go 工程骨架、`/healthz`、Provider 只读内容来源（`internal/provider`）、`/preview/{app}/...` 与 `/a/{app}/...` 静态服务与内容交付协议、`app.yaml` manifest 解析校验（`internal/manifest`）、`/api/{app}/schema`、记录存储（file 驱动）与记录 CRUD API。
 - 依赖：Provider 只读内容来源（草稿 `codebases/<codebase>/files/`、发布快照 `applications/<app>/published/<version>/`）与 `manifest`。
 
 ## 目标契约
@@ -28,10 +28,10 @@
 
 ### `v0.1.0-alpha.2`：manifest 与记录
 
-- [ ] `app.yaml` 解析与校验、`422 invalid_manifest` 与 `details`
-- [ ] 记录存储布局 `applications/<app>/records/<entity>/<id>.json` 与 CRUD API
-- [ ] 字段校验与引用目标检查、`400 invalid_record`；应用隔离
-- [ ] 测试：manifest 合法/非法矩阵、记录 CRUD 与隔离、过滤与分页
+- [x] `app.yaml` 解析与校验、`422 invalid_manifest` 与 `details`
+- [x] 记录存储布局 `applications/<app>/records/<entity>/<id>.json` 与 CRUD API
+- [x] 字段校验与引用目标检查、`400 invalid_record`；应用隔离
+- [x] 测试：manifest 合法/非法矩阵、记录 CRUD 与隔离、过滤与分页
 
 ### `v0.1.0-alpha.3`：视图与端到端
 
