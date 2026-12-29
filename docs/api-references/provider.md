@@ -243,7 +243,7 @@ Provider 校验 Runner 可读取应用绑定代码库的当前草稿；Runner �
 
 `POST /applications/{app}/publish`
 
-Provider 把应用绑定代码库的当前草稿（含 `app.yaml` 与全部文件）冻结到 `applications/<app>/published/<version>/`，并更新应用的发布指针。响应 `200`：
+Provider 把应用绑定代码库的当前草稿（含 `app.yaml` 与全部文件）冻结到 `applications/<app>/published/<version>/`，并更新应用的发布指针。发布前检查入口 `index.html` 引用的相对路径资源存在（Runner 运行时注入的 `__sdk.js` 与 `__views/` 除外）。响应 `200`：
 
 ```json
 {

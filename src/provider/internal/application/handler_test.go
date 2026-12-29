@@ -377,3 +377,17 @@ func TestInternalContent(t *testing.T) {
 		t.Fatalf("快照响应头缺 ETag / Last-Modified: %v", pubIndex.Header())
 	}
 }
+
+func TestPublishIgnoresRunnerProvidedRefs(t *testing.T) {
+	env := newEnv(t, http.StatusOK)
+	if code := env.do(http.MethodPost, "/applications", `{"name":"class-manager","title":"班级管理"}`).Code; code != http.StatusCreated {
+		t.Fatalf("创建应用 = %d", code)
+	}
+	env.putFile("class-manager", "app.yaml", validAppYAML)
+	env.putFile("class-manager", "index.html",
+		`<script src="__sdk.js"></script><a href="__views/classes-table">view</a><a href="__views/missing">x</a>`)
+	pub := env.do(http.MethodPost, "/applications/class-manager/publish", "")
+	if pub.Code != http.StatusOK {
+		t.Fatalf("Runner 注入的 __sdk.js / __views 不应算缺失依赖: %d %s", pub.Code, pub.Body.String())
+	}
+}

@@ -18,6 +18,12 @@ var externalRefPrefixes = []string{
 	"//", "http://", "https://", "data:", "mailto:", "tel:", "javascript:", "blob:",
 }
 
+// isRunnerProvided 报告相对路径是否由 Runner 运行时注入（不在代码库里，无需存在）。
+// Runner 提供 /preview|a/{app}/__sdk.js 与 /preview|a/{app}/__views/{view}。
+func isRunnerProvided(clean string) bool {
+	return clean == "__sdk.js" || strings.HasPrefix(clean, "__views/")
+}
+
 // missingEntryDependencies 检查入口 HTML 引用的相对路径资源是否都在代码库草稿中存在。
 func missingEntryDependencies(st store.Store, filesPrefix string, entry []byte) ([]string, error) {
 	matches := entryRefPattern.FindAllStringSubmatch(string(entry), -1)
@@ -60,6 +66,9 @@ func missingEntryDependencies(st store.Store, filesPrefix string, entry []byte) 
 		clean := path.Clean(ref)
 		if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") {
 			missingSet[ref] = true
+			continue
+		}
+		if isRunnerProvided(clean) {
 			continue
 		}
 		if _, err := st.StatObject(filesPrefix + clean); err != nil {
