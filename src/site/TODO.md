@@ -4,7 +4,7 @@
 
 ## 当前基线
 
-- 无版本字段（CHANGELOG 定版 `0.1.0-alpha.1`）；无 tag（待发布）。
+- 无版本字段（CHANGELOG 定版 `0.1.0-alpha.2`）；最新 tag `site/v0.1.0-alpha.2`（已部署并回读）。
 - 已有三核心功能文案、底层说明与入口链接；`manifests/terraform/site.tf`、`deploy-site.yml` 部署链路。
 
 ## 目标内容结构（`v0.1.0-alpha.1`）
@@ -25,7 +25,7 @@
 
 ### 发布与收口
 
-- [ ] CHANGELOG 定版；tag 触发 `deploy-site.yml`；线上回读页面与链接
+- [x] CHANGELOG 定版；tag 触发 `deploy-site.yml`；线上回读页面与链接（`site/v0.1.0-alpha.1` / `alpha.2` 已部署，回读标题与三核心文案）
 
 ## 阻塞缺陷（Site 侧）
 
