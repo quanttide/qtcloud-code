@@ -5,41 +5,45 @@ import 'package:qtcloud_code_studio/main.dart';
 import 'package:qtcloud_code_studio/pages/preview_page.dart';
 
 class FakeCodeClient implements CodeClient {
-  @override
-  Future<List<Codebase>> listCodebases() async => [
-    Codebase.fromJson({'id': '1', 'name': 'web', 'title': '网页生成'}),
-  ];
+  FakeCodeClient({this.previewUrl = '', this.accessUrl = ''});
+
+  final String previewUrl;
+  final String accessUrl;
+
+  Application _application() => Application.fromJson({
+    'name': 'class-manager',
+    'title': '班级管理',
+    'description': '管理班级、登记学员、查询记录',
+    'codebase': 'class-manager',
+    'status': 'published',
+    'preview_url': previewUrl,
+    'access_url': accessUrl,
+    'updated_at': '2026-12-29T10:00:00Z',
+    if (accessUrl.isNotEmpty)
+      'published': {
+        'version': 'v1',
+        'published_at': '2026-12-29T10:00:00Z',
+        'url': accessUrl,
+      },
+  });
 
   @override
-  Future<List<Deliverable>> listDeliverables(String codebase) async => [
-    Deliverable.fromJson({'id': 'dl-1', 'title': '落地页', 'status': 'draft'}),
-  ];
+  Future<List<Application>> listApplications() async => [_application()];
 
   @override
-  Future<List<CodeFile>> listFiles(String codebase, String deliverable) async =>
-      [
-        CodeFile.fromJson({'name': 'index.html', 'size': 12}),
-        CodeFile.fromJson({'name': 'main.js', 'size': 3}),
-      ];
-
-  @override
-  Future<String> fetchFileText(
-    String codebase,
-    String deliverable,
-    String path,
-  ) async => '<h1>预览</h1>';
+  Future<Application> getApplication(String name) async => _application();
 
   @override
   void close() {}
 }
 
 void main() {
-  testWidgets('工作台首页有侧边导航，默认展示预览页', (tester) async {
+  testWidgets('工作台首页有侧边导航，默认展示应用预览页', (tester) async {
     await tester.pumpWidget(const CodeStudioApp());
     expect(find.text('编程云工作台'), findsOneWidget);
     expect(find.text('预览'), findsOneWidget);
     expect(find.text('架构'), findsOneWidget);
-    expect(find.text('量潮编程云工作台 · HTML 预览'), findsOneWidget);
+    expect(find.text('量潮编程云工作台 · 应用预览'), findsOneWidget);
     expect(find.text('连接并加载'), findsOneWidget);
   });
 
@@ -53,13 +57,42 @@ void main() {
     expect(find.text('连接并加载'), findsNothing);
   });
 
-  testWidgets('连接后加载代码库、交付物与 HTML 文件并展示预览', (tester) async {
+  testWidgets('连接后选择应用并展示 Runner 预览地址与访问链接', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PreviewPage(
+          injectedClient: FakeCodeClient(
+            previewUrl: 'https://apps.example/preview/class-manager/',
+            accessUrl: 'https://apps.example/a/class-manager/',
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('连接并加载'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('班级管理（class-manager）'), findsOneWidget);
+    expect(find.text('状态：已发布'), findsOneWidget);
+    expect(find.textContaining('应用预览：班级管理'), findsOneWidget);
+    expect(
+      find.textContaining('https://apps.example/preview/class-manager/'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('https://apps.example/a/class-manager/'),
+      findsOneWidget,
+    );
+    expect(find.text('在新窗口打开预览'), findsOneWidget);
+  });
+
+  testWidgets('应用尚未运行预览时给出提示', (tester) async {
     await tester.pumpWidget(
       MaterialApp(home: PreviewPage(injectedClient: FakeCodeClient())),
     );
     await tester.tap(find.text('连接并加载'));
     await tester.pumpAndSettle();
-    expect(find.text('HTML 预览：index.html'), findsOneWidget);
-    expect(find.text('落地页（draft）'), findsOneWidget);
+
+    expect(find.text('状态：已发布'), findsOneWidget);
+    expect(find.text('该应用尚未运行预览，请在 Lite 或 CLI 运行后查看。'), findsOneWidget);
   });
 }

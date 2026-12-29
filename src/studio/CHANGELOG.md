@@ -2,6 +2,14 @@
 
 本 scope 为 `studio`（编程云工作台），版本号与 tag 由用户定；发布走 `studio/*` tag。
 
+## [0.1.0-alpha.4] — 2026-12-29
+
+### Changed
+
+- **预览页改为应用级预览**：登录后 `GET /applications` 列出应用，选择应用后 `GET /applications/{app}` 读取 `preview_url`，在 iframe 中打开 Runner 多文件预览；显示草稿/已发布状态与访问链接，提供预览与访问链接的新窗口入口；未运行预览时给出提示
+- **接口客户端**：`CodeClient` 改为 `listApplications` / `getApplication`，模型 `Application` 容错解析；移除代码库/交付物/文件选择接口；请求头改为 `Authorization: Bearer <令牌>`，响应按 UTF-8 解码，错误本地化
+- iframe 由 `srcdoc` 改为 `src`（`sandbox="allow-scripts allow-same-origin allow-forms"`）；新增新窗口打开入口；保留侧边导航「预览」「架构」、身份云登录（令牌仅内存）与测试
+
 ## [0.1.0-alpha.3] — 2026-12-27
 
 ### Changed

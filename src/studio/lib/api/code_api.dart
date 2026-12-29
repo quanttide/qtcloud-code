@@ -18,57 +18,56 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-class Codebase {
-  Codebase.fromJson(Map<String, dynamic> json)
-    : id = json['id'] as String? ?? '',
-      name = json['name'] as String? ?? '',
+class Published {
+  Published.fromJson(Map<String, dynamic> json)
+    : version = json['version'] as String? ?? '',
+      publishedAt = json['published_at'] as String? ?? '',
+      url = json['url'] as String? ?? '';
+
+  final String version;
+  final String publishedAt;
+  final String url;
+}
+
+class Application {
+  Application.fromJson(Map<String, dynamic> json)
+    : name = json['name'] as String? ?? '',
       title = json['title'] as String? ?? '',
       description = json['description'] as String? ?? '',
-      target = json['target'] as String? ?? '';
+      codebase = json['codebase'] as String? ?? '',
+      status = json['status'] as String? ?? 'draft',
+      previewUrl = json['preview_url'] as String? ?? '',
+      accessUrl = json['access_url'] as String? ?? '',
+      updatedAt = json['updated_at'] as String? ?? '',
+      published = json['published'] is Map<String, dynamic>
+          ? Published.fromJson(json['published'] as Map<String, dynamic>)
+          : null;
 
-  final String id;
   final String name;
   final String title;
   final String description;
-  final String target;
-}
-
-class Deliverable {
-  Deliverable.fromJson(Map<String, dynamic> json)
-    : id = json['id'] as String? ?? '',
-      title = json['title'] as String? ?? '',
-      summary = json['summary'] as String? ?? '',
-      status = json['status'] as String? ?? '';
-
-  final String id;
-  final String title;
-  final String summary;
+  final String codebase;
   final String status;
-}
+  final String previewUrl;
+  final String accessUrl;
+  final String updatedAt;
+  final Published? published;
 
-class CodeFile {
-  CodeFile.fromJson(Map<String, dynamic> json)
-    : name = json['name'] as String? ?? '',
-      size = (json['size'] as num?)?.toInt() ?? 0;
+  String get displayTitle => title.isEmpty ? name : title;
 
-  final String name;
-  final int size;
-
-  bool get isHtml {
-    final lower = name.toLowerCase();
-    return lower.endsWith('.html') || lower.endsWith('.htm');
+  String get statusLabel {
+    if (status == 'published') return '已发布';
+    if (status == 'draft') return '草稿';
+    return status.isEmpty ? '草稿' : status;
   }
+
+  String get effectiveAccessUrl =>
+      (published?.url ?? '').isNotEmpty ? published!.url : accessUrl;
 }
 
 abstract class CodeClient {
-  Future<List<Codebase>> listCodebases();
-  Future<List<Deliverable>> listDeliverables(String codebase);
-  Future<List<CodeFile>> listFiles(String codebase, String deliverable);
-  Future<String> fetchFileText(
-    String codebase,
-    String deliverable,
-    String path,
-  );
+  Future<List<Application>> listApplications();
+  Future<Application> getApplication(String name);
   void close();
 }
 
@@ -88,9 +87,9 @@ class HttpCodeClient implements CodeClient {
     return '${base.replaceAll(RegExp(r'/+$'), '')}$path';
   }
 
-  Map<String, String> _headers([String accept = 'application/json']) => {
-    'Accept': accept,
-    if (token.trim().isNotEmpty) 'X-Qtcloud-Code-Token': token.trim(),
+  Map<String, String> _headers() => {
+    'Accept': 'application/json',
+    if (token.trim().isNotEmpty) 'Authorization': 'Bearer ${token.trim()}',
   };
 
   Never _throwError(int status, String body) {
@@ -115,82 +114,36 @@ class HttpCodeClient implements CodeClient {
     );
   }
 
-  @override
-  Future<List<Codebase>> listCodebases() async {
+  Future<Map<String, dynamic>> _getJson(String path) async {
     final response = await _client.get(
-      Uri.parse(_url('/codebases')),
+      Uri.parse(_url(path)),
       headers: _headers(),
     );
+    final body = utf8.decode(response.bodyBytes);
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      _throwError(response.statusCode, response.body);
+      _throwError(response.statusCode, body);
     }
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final list = data['codebases'] as List<dynamic>? ?? const [];
+    final decoded = jsonDecode(body);
+    if (decoded is Map<String, dynamic>) return decoded;
+    throw ApiException(response.statusCode, 'invalid_response', '响应格式不正确');
+  }
+
+  @override
+  Future<List<Application>> listApplications() async {
+    final data = await _getJson('/applications');
+    final list = data['applications'];
+    if (list is! List) return const [];
     return list
-        .map((item) => Codebase.fromJson(item as Map<String, dynamic>))
+        .whereType<Map<String, dynamic>>()
+        .map(Application.fromJson)
         .toList();
   }
 
   @override
-  Future<List<Deliverable>> listDeliverables(String codebase) async {
-    final encoded = Uri.encodeComponent(codebase);
-    final response = await _client.get(
-      Uri.parse(_url('/codebases/$encoded/deliverables')),
-      headers: _headers(),
-    );
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      _throwError(response.statusCode, response.body);
-    }
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final list = data['deliverables'] as List<dynamic>? ?? const [];
-    return list
-        .map((item) => Deliverable.fromJson(item as Map<String, dynamic>))
-        .toList();
-  }
-
-  @override
-  Future<List<CodeFile>> listFiles(String codebase, String deliverable) async {
-    final encodedCodebase = Uri.encodeComponent(codebase);
-    final encodedDeliverable = Uri.encodeComponent(deliverable);
-    final response = await _client.get(
-      Uri.parse(
-        _url(
-          '/codebases/$encodedCodebase/deliverables/$encodedDeliverable/files',
-        ),
-      ),
-      headers: _headers(),
-    );
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      _throwError(response.statusCode, response.body);
-    }
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final list = data['files'] as List<dynamic>? ?? const [];
-    return list
-        .map((item) => CodeFile.fromJson(item as Map<String, dynamic>))
-        .toList();
-  }
-
-  @override
-  Future<String> fetchFileText(
-    String codebase,
-    String deliverable,
-    String path,
-  ) async {
-    final encodedCodebase = Uri.encodeComponent(codebase);
-    final encodedDeliverable = Uri.encodeComponent(deliverable);
-    final encodedPath = path.split('/').map(Uri.encodeComponent).join('/');
-    final response = await _client.get(
-      Uri.parse(
-        _url(
-          '/codebases/$encodedCodebase/deliverables/$encodedDeliverable/files/$encodedPath',
-        ),
-      ),
-      headers: _headers('text/html, text/plain;q=0.9, */*;q=0.8'),
-    );
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      _throwError(response.statusCode, response.body);
-    }
-    return response.body;
+  Future<Application> getApplication(String name) async {
+    final encoded = Uri.encodeComponent(name);
+    final data = await _getJson('/applications/$encoded');
+    return Application.fromJson(data);
   }
 
   @override

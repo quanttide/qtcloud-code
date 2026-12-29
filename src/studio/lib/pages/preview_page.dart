@@ -4,6 +4,7 @@ import '../api/code_api.dart';
 import '../auth/auth_api.dart';
 import '../iframe/iframe_frame.dart';
 
+/// 预览页：登录 → 列出应用 → 选择应用 → 打开 Runner 预览地址（只读）。
 class PreviewPage extends StatefulWidget {
   const PreviewPage({super.key, this.injectedClient});
 
@@ -22,13 +23,9 @@ class _PreviewPageState extends State<PreviewPage> {
   String _authError = '';
   bool _loggingIn = false;
 
-  List<Codebase> _codebases = const [];
-  List<Deliverable> _deliverables = const [];
-  List<CodeFile> _files = const [];
-  String? _codebase;
-  String? _deliverable;
-  String? _htmlFile;
-  String _html = '';
+  List<Application> _applications = const [];
+  String? _selectedApp;
+  Application? _application;
   String _error = '';
   bool _loading = false;
 
@@ -95,20 +92,16 @@ class _PreviewPageState extends State<PreviewPage> {
     setState(() {
       _error = '';
       _loading = true;
-      _codebases = const [];
-      _deliverables = const [];
-      _files = const [];
-      _codebase = null;
-      _deliverable = null;
-      _htmlFile = null;
-      _html = '';
+      _applications = const [];
+      _selectedApp = null;
+      _application = null;
     });
     try {
-      final codebases = await _client!.listCodebases();
+      final applications = await _client!.listApplications();
       if (!mounted) return;
-      setState(() => _codebases = codebases);
-      if (codebases.isNotEmpty) {
-        await _selectCodebase(codebases.first.name);
+      setState(() => _applications = applications);
+      if (applications.isNotEmpty) {
+        await _selectApplication(applications.first.name);
       }
     } catch (error) {
       if (!mounted) return;
@@ -118,79 +111,49 @@ class _PreviewPageState extends State<PreviewPage> {
     }
   }
 
-  Future<void> _selectCodebase(String name) async {
+  Future<void> _selectApplication(String name) async {
     if (_client == null) return;
     setState(() {
-      _codebase = name;
-      _deliverable = null;
-      _files = const [];
-      _htmlFile = null;
-      _html = '';
+      _selectedApp = name;
+      _application = null;
       _error = '';
     });
     try {
-      final deliverables = await _client!.listDeliverables(name);
+      final application = await _client!.getApplication(name);
       if (!mounted) return;
-      setState(() => _deliverables = deliverables);
-      if (deliverables.isNotEmpty) {
-        await _selectDeliverable(deliverables.first.id);
+      setState(() => _application = application);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = _messageOf(error));
+    }
+  }
+
+  String _messageOf(Object error) {
+    if (error is ApiException) {
+      switch (error.status) {
+        case 401:
+          return '登录已过期，请重新登录';
+        case 403:
+          return '没有权限执行该操作';
+        case 404:
+          return '目标不存在或已下线';
+        case 409:
+          return '操作冲突，请稍后重试';
+        default:
+          return error.message;
       }
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _error = _messageOf(error));
     }
+    return '加载失败，请稍后重试';
   }
-
-  Future<void> _selectDeliverable(String id) async {
-    final codebase = _codebase;
-    if (_client == null || codebase == null) return;
-    setState(() {
-      _deliverable = id;
-      _files = const [];
-      _htmlFile = null;
-      _html = '';
-      _error = '';
-    });
-    try {
-      final files = await _client!.listFiles(codebase, id);
-      final htmlFiles = files.where((file) => file.isHtml).toList();
-      if (!mounted) return;
-      setState(() => _files = htmlFiles);
-      if (htmlFiles.isNotEmpty) {
-        await _selectHtml(htmlFiles.first.name);
-      }
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _error = _messageOf(error));
-    }
-  }
-
-  Future<void> _selectHtml(String path) async {
-    final codebase = _codebase;
-    final deliverable = _deliverable;
-    if (_client == null || codebase == null || deliverable == null) return;
-    setState(() {
-      _htmlFile = path;
-      _html = '';
-      _error = '';
-    });
-    try {
-      final html = await _client!.fetchFileText(codebase, deliverable, path);
-      if (!mounted) return;
-      setState(() => _html = html);
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _error = _messageOf(error));
-    }
-  }
-
-  String _messageOf(Object error) =>
-      error is ApiException ? error.message : '加载失败：$error';
 
   @override
   Widget build(BuildContext context) {
+    final application = _application;
+    final previewUrl = application?.previewUrl ?? '';
+    final accessUrl = application?.effectiveAccessUrl ?? '';
+
     return Scaffold(
-      appBar: AppBar(title: const Text('量潮编程云工作台 · HTML 预览')),
+      appBar: AppBar(title: const Text('量潮编程云工作台 · 应用预览')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -256,45 +219,54 @@ class _PreviewPageState extends State<PreviewPage> {
             Wrap(
               spacing: 12,
               runSpacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                _selector<Codebase>(
-                  label: '代码库',
-                  value: _codebase,
-                  items: _codebases,
-                  idOf: (item) => item.name,
-                  labelOf: (item) => '${item.title}（${item.name}）',
-                  onChanged: _loading
-                      ? null
-                      : (value) {
-                          if (value != null) _selectCodebase(value);
-                        },
+                SizedBox(
+                  width: 280,
+                  child: DropdownButtonFormField<String>(
+                    initialValue:
+                        _applications.any((item) => item.name == _selectedApp)
+                        ? _selectedApp
+                        : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: '应用',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    items: [
+                      for (final item in _applications)
+                        DropdownMenuItem(
+                          value: item.name,
+                          child: Text('${item.displayTitle}（${item.name}）'),
+                        ),
+                    ],
+                    onChanged: _loading
+                        ? null
+                        : (value) {
+                            if (value != null) _selectApplication(value);
+                          },
+                  ),
                 ),
-                _selector<Deliverable>(
-                  label: '交付物',
-                  value: _deliverable,
-                  items: _deliverables,
-                  idOf: (item) => item.id,
-                  labelOf: (item) => '${item.title}（${item.status}）',
-                  onChanged: _loading
-                      ? null
-                      : (value) {
-                          if (value != null) _selectDeliverable(value);
-                        },
-                ),
-                _selector<CodeFile>(
-                  label: 'HTML 文件',
-                  value: _htmlFile,
-                  items: _files,
-                  idOf: (item) => item.name,
-                  labelOf: (item) => item.name,
-                  onChanged: _loading
-                      ? null
-                      : (value) {
-                          if (value != null) _selectHtml(value);
-                        },
-                ),
+                if (application != null) ...[
+                  Text('状态：${application.statusLabel}'),
+                  if (accessUrl.isNotEmpty)
+                    TextButton(
+                      onPressed: () => openUrlInNewWindow(accessUrl),
+                      child: const Text('在新窗口打开访问链接'),
+                    ),
+                ],
+                if (previewUrl.isNotEmpty)
+                  TextButton(
+                    onPressed: () => openUrlInNewWindow(previewUrl),
+                    child: const Text('在新窗口打开预览'),
+                  ),
               ],
             ),
+            if (application != null && accessUrl.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SelectableText('访问链接：$accessUrl'),
+            ],
             if (_error.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
@@ -311,8 +283,12 @@ class _PreviewPageState extends State<PreviewPage> {
             ],
             const SizedBox(height: 12),
             Expanded(
-              child: _html.isEmpty
-                  ? const Center(child: Text('选择交付物中的 HTML 文件后在此渲染。'))
+              child: _applications.isEmpty
+                  ? Center(child: Text(_loading ? '加载中…' : '连接并加载应用后在此预览。'))
+                  : application == null
+                  ? const Center(child: Text('选择应用后在此预览。'))
+                  : previewUrl.isEmpty
+                  ? const Center(child: Text('该应用尚未运行预览，请在 Lite 或 CLI 运行后查看。'))
                   : DecoratedBox(
                       decoration: BoxDecoration(
                         border: Border.all(
@@ -321,40 +297,13 @@ class _PreviewPageState extends State<PreviewPage> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: HtmlFrame(
-                        html: _html,
-                        title: _htmlFile ?? 'HTML 预览',
+                        url: previewUrl,
+                        title: application.displayTitle,
                       ),
                     ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _selector<T>({
-    required String label,
-    required String? value,
-    required List<T> items,
-    required String Function(T item) idOf,
-    required String Function(T item) labelOf,
-    required void Function(String? value)? onChanged,
-  }) {
-    final current = items.any((item) => idOf(item) == value) ? value : null;
-    return SizedBox(
-      width: 240,
-      child: DropdownButtonFormField<String>(
-        initialValue: current,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-          isDense: true,
-        ),
-        items: [
-          for (final item in items)
-            DropdownMenuItem(value: idOf(item), child: Text(labelOf(item))),
-        ],
-        onChanged: onChanged,
       ),
     );
   }

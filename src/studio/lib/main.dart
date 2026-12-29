@@ -7,7 +7,7 @@ void main() {
   runApp(const CodeStudioApp());
 }
 
-/// 量潮编程云工作台：侧边导航切换 HTML 预览与系统架构。
+/// 量潮编程云工作台：侧边导航切换应用预览与系统架构。
 class CodeStudioApp extends StatelessWidget {
   const CodeStudioApp({super.key, this.injectedClient});
 

@@ -1,10 +1,10 @@
 # studio 开发指南
 
-`src/studio` 是编程云工作台（Flutter Web，包名 `qtcloud_code_studio`）。MVP 目标下它**不是用户主入口**，定位为内部预览/调试工具：保留侧边导航与「预览」「架构」两页；用户主流程在 Lite 与 CLI。
+`src/studio` 是编程云工作台（Flutter Web，包名 `qtcloud_code_studio`）。MVP 目标下它**不是用户主入口**，定位为内部预览/调试工具：保留侧边导航与「预览」「架构」两页；「预览」页已改为应用级预览，用户主流程在 Lite 与 CLI。
 
 ## 定位与边界
 
-- 「预览」页使用身份云账号登录后连接 provider，只读预览应用/交付物 HTML；
+- 「预览」页使用身份云账号登录后连接 provider，列出应用并只读预览 `preview_url`（Runner 多文件预览）与访问链接；
 - 「架构」页保留量潮四条业务线四层架构图，作为内部认知资料；
 - 不提供编辑、写回、发布与令牌持久化；令牌只在当前会话内存；
 - 不直连 OSS，只经 provider 读取；iframe 与主页面不同源，生成的页面读不到本页凭据；
@@ -35,8 +35,8 @@ src/studio/
 
 - `AuthApi.login` 向 `POST <defaultAuthBase>/oauth/token` 提交 `grant_type=password`；`QTCLOUD_AUTH_BASE` 可覆盖，默认 `https://api.quanttide.com/qtcloud-auth`；`502/503/504` 提示认证服务唤醒，账号或密码错误与停用账号有明确文案；
 - `HttpCodeClient(baseUrl, token)` 默认基址来自 `QTCLOUD_CODE_API_BASE`（默认 `https://api.quanttide.com/qtcloud-code`）；未登录提示先登录；
-- 连接后依次拉取代码库、交付物与 `.html` / `.htm` 文件并默认选中第一项；Web 端用 `platformViewRegistry` 创建 `HTMLIFrameElement`（`srcdoc` + `sandbox="allow-scripts"`），非 Web 平台占位；
-- 迁移到 MVP 后，这一页可改为预览某个应用的 `preview_url`，无需在 Studio 内重复文件选择。
+- 连接后调用 `GET /applications` 列出应用，默认选中第一项并调用 `GET /applications/{app}` 读取 `preview_url`、状态与访问链接；Web 端用 `platformViewRegistry` 创建 `HTMLIFrameElement`（`src` + `sandbox="allow-scripts allow-same-origin allow-forms"`），非 Web 平台占位；
+- 未运行预览时提示「该应用尚未运行预览，请在 Lite 或 CLI 运行后查看。」；提供预览与访问链接的新窗口入口；请求带 `Authorization: Bearer <身份云令牌>`，响应按 UTF-8 解码。
 
 ### 架构页
 
@@ -53,7 +53,8 @@ flutter analyze
 flutter test
 ```
 
-- `test/widget_test.dart`：默认预览页、侧边导航切换、注入假客户端加载预览；
+- `test/widget_test.dart`：默认预览页、侧边导航切换、注入假客户端加载应用预览与无预览提示；
+- `test/code_api_test.dart`：应用列表/详情解析、`Authorization: Bearer` 与错误映射；
 - `test/architecture_test.dart`：架构图契约与排版；
 - `test/architecture_source_test.dart`：回源 qtclass / qtcloud / qtconsult / qtcloud-data 仓校验事实（源仓不在时跳过）。
 

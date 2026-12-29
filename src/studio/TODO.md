@@ -4,9 +4,8 @@
 
 ## 当前基线
 
-- 版本：`pubspec.yaml` = `0.1.0-alpha.3`；最新 tag `studio/v0.1.0-alpha.3`。
-- 已有：`StudioShell` 侧边导航（「预览」「架构」）、身份云登录 `AuthApi`、`HttpCodeClient`、预览页（代码库/交付物/`.html` 文件选择 + iframe `srcdoc`）、架构页与测试。
-- 目标：预览页从文件选择改为应用级预览。
+- 版本：`pubspec.yaml` = `0.1.0-alpha.4`；最新 tag 仍为 `studio/v0.1.0-alpha.3`（新 tag/发布按发布动作处理）。
+- 已有：`StudioShell` 侧边导航（「预览」「架构」）、身份云登录 `AuthApi`、`HttpCodeClient`（`GET /applications`、`GET /applications/{app}`）、应用级预览页（Runner `preview_url` iframe + 状态/访问链接 + 新窗口入口）、架构页与测试。
 
 ## 目标契约与页面
 
@@ -18,11 +17,11 @@
 
 ### `v0.1.0-alpha.4`：应用级预览
 
-- [ ] `code_api.dart` 增加应用列表/详情调用（`/applications*`），模型容错
-- [ ] 预览页改为选择应用读取 `preview_url` 渲染；移除代码库/交付物/文件选择主流程
-- [ ] 未登录 / 无预览地址 / 加载失败等状态与到 Runner 的新窗口入口
-- [ ] 测试：应用级预览与导航切换（注入假客户端）；保留架构测试
-- [ ] 闸门：`cd src/studio && dart format --set-exit-if-changed lib test && flutter analyze && flutter test`
+- [x] `code_api.dart` 增加应用列表/详情调用（`/applications*`），模型容错；请求头改 `Authorization: Bearer`
+- [x] 预览页改为选择应用读取 `preview_url` 渲染；移除代码库/交付物/文件选择主流程
+- [x] 未登录 / 无预览地址 / 加载失败等状态与到 Runner 的新窗口入口
+- [x] 测试：应用级预览、接口客户端与导航切换（注入假客户端）；保留架构测试
+- [x] 闸门：`cd src/studio && dart format --set-exit-if-changed lib test && flutter analyze && flutter test`
 
 ### 发布与收口
 
