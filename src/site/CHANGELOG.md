@@ -2,6 +2,12 @@
 
 本 scope 为 `site`（编程云介绍页），版本号与 tag 由用户定；发布走 `site/*` tag 触发 `deploy-site.yml`。
 
+## [0.1.0-alpha.2] — 2026-12-29
+
+### Fixed
+
+- 入口 HTML 的标题与 meta description 同步改为 MVP 定位（「AI 写应用，用户提要求，应用能运行」），不再残留旧「约束驱动生成」文案
+
 ## [0.1.0-alpha.1] — 2026-12-29
 
 ### Changed
