@@ -11,16 +11,16 @@
 
 | 端 | 版本字段 | 最新 tag | 已有技术能力 |
 | :-- | :-- | :-- | :-- |
-| provider | 无常驻版本文件（CHANGELOG 定版） | `provider/v0.1.0-alpha.6` | `codebase` 与代码库文件直挂、`applications`、`run` / `publish`、内部只读内容接口、assistant `codebase` 上下文、身份云服务 JWT、file/OSS 存储；旧 `codebase → deliverable → files` 面冻结 |
+| provider | 无常驻版本文件（CHANGELOG 定版） | `provider/v0.1.0-alpha.7` | `codebase` 与代码库文件直挂、`applications`、`run` / `publish`、内部只读内容接口、assistant `codebase` 上下文、身份云服务 JWT、file/OSS 存储；旧 `codebase → deliverable → files` 面冻结 |
 | lite | 无版本字段 | `lite/v0.1.0-alpha.8` | 「助手 / 代码」两页、身份云登录、assistant SSE 与写回、单文件 HTML iframe 预览 |
 | studio | `pubspec.yaml` = `0.1.0-alpha.3` | `studio/v0.1.0-alpha.3` | 侧边导航「预览」「架构」、身份云登录、架构图 |
-| cli | `Cargo.toml` = `0.4.0-alpha.2` | `cli/v0.4.0-alpha.2` | audit / review / reflect / assess / scaffold / refactor / contract |
+| cli | `Cargo.toml` = `0.4.0-alpha.5` | `cli/v0.4.0-alpha.2`（新版本未发 tag） | `app create/list/pull/push/validate/run/publish`；audit / review / reflect / assess / scaffold / refactor / contract |
 | site | 无版本字段 | 无 | 旧六项能力介绍页（静态部署链路已有） |
 | runner | 无版本字段（CHANGELOG 定版） | 无（部署时打 tag） | `src/runner`：`v0.1.0-alpha.3` 静态服务、manifest 校验、`/api/{app}/schema`、记录存储（file/OSS）与 CRUD、薄 SDK 与标准视图、班级管理端到端 |
 
 线上事实：provider、lite、studio、site 已有预发布部署链路（`deploy-provider.yml`、`deploy-lite.yml`、`release-studio.yml`、`deploy-site.yml`）；runner 尚未建仓/建桶/建域名。
 
-provider `v0.1.0-alpha.6` 已部署并回读：`/healthz` 200、旧路由返回鉴权 401；新增 15 条路由已登记到共享 API 网关（2026-12-29，DeployApi RELEASE）并回读均为鉴权 401（网关路径参数 `{path}` 仅单段，多段路径以 `%2F` 编码）。
+provider `v0.1.0-alpha.7` 已部署并回读：`/healthz` 200、新旧路由返回鉴权 401；新增 15 条路由已登记到共享 API 网关（2026-12-29，DeployApi RELEASE）并回读均为鉴权 401（网关路径参数 `{path}` 仅单段，多段路径以 `%2F` 编码）。
 
 ## 1. 目标架构与契约归属
 

@@ -1,3 +1,4 @@
+pub mod app;
 pub mod assess;
 pub mod audit;
 pub mod config;

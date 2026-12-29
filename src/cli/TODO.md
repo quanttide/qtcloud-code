@@ -4,8 +4,8 @@
 
 ## 当前基线
 
-- 版本：`Cargo.toml` = `0.4.0-alpha.2`；最新 tag `cli/v0.4.0-alpha.2`。
-- 已有：audit / review / reflect / assess / scaffold / refactor / contract；无 `app` 命令组。
+- 版本：`Cargo.toml` = `0.4.0-alpha.5`；最新 tag 仍为 `cli/v0.4.0-alpha.2`（新 tag/发布按发布动作处理）。
+- 已有：audit / review / reflect / assess / scaffold / refactor / contract，以及 `app` 命令组（create / list / pull / push / validate / run / publish）与 Provider 客户端。
 
 ## 目标命令组与契约
 
@@ -22,23 +22,23 @@
 
 ### `v0.4.0-alpha.3`：客户端与创建/列表
 
-- [ ] `app` 命令组骨架与 Provider 客户端（基址解析、`Authorization: Bearer`、错误映射、`--json`）
-- [ ] `app create` 对接 `POST /applications`；`app list` 对接 `GET /applications`
-- [ ] mock / fake HTTP 测试覆盖成功与错误分支
+- [x] `app` 命令组骨架与 Provider 客户端（基址解析、`Authorization: Bearer`、错误映射、`--json`）
+- [x] `app create` 对接 `POST /applications`；`app list` 对接 `GET /applications`
+- [x] mock / fake HTTP 测试覆盖成功与错误分支
 
 ### `v0.4.0-alpha.4`：拉取、推送与校验
 
-- [ ] `app pull`：读应用绑定 `codebase`，下载 `app.yaml` 与草稿文件到本地目录（路径安全）
-- [ ] `app push`：上传本地文件到代码库草稿（不改发布快照）
-- [ ] `app validate`：校验 manifest（实体/字段/视图）与入口 `index.html`、相对依赖
-- [ ] 测试：pull/push/validate 与本地 manifest 校验矩阵
+- [x] `app pull`：读应用绑定 `codebase`，下载 `app.yaml` 与草稿文件到本地目录（路径安全）
+- [x] `app push`：上传本地文件到代码库草稿（不改发布快照）
+- [x] `app validate`：校验 manifest（实体/字段/视图）与入口 `index.html`、相对依赖
+- [x] 测试：pull/push/validate 与本地 manifest 校验矩阵
 
 ### `v0.4.0-alpha.5`：运行、发布与文档
 
-- [ ] `app run` 输出预览地址；`app publish` 输出版本号与访问链接
-- [ ] 完整 mock 测试（create/pull/push/validate/run/publish 与错误分支）
-- [ ] 文档同步：`docs/dev-guide/cli.md`、`docs/api-references/cli.md`、README
-- [ ] 闸门：`cd src/cli && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test`
+- [x] `app run` 输出预览地址；`app publish` 输出版本号与访问链接
+- [x] 完整 mock 测试（create/pull/push/validate/run/publish 与错误分支）
+- [x] 文档同步：`docs/dev-guide/cli.md`、`docs/api-references/cli.md`、README
+- [ ] 闸门：`cd src/cli && cargo fmt --check && cargo test` 已绿；`cargo clippy --all-targets -- -D warnings` 仍受既有模块（audit/config/contract/detector/refactor/scaffold 等）历史警告影响，新增 `src/app` 无 clippy 警告（基线债务待另行清理）
 
 ### 发布与收口
 

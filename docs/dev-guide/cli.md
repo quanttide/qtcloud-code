@@ -2,7 +2,7 @@
 
 `src/cli` 是编程云命令行（Rust，包名 `qtcloud-code-cli`，二进制 `qtcloud-code`）。MVP 目标下，它的主职责是**供 AI Agent 创建、修改、运行和发布应用**；原有 audit / review / reflect / assess 等质量工具保留为开发辅助，不占 MVP 主链路。
 
-> **迁移状态**：当前 CLI 只有质量分析与取证命令；`app` 命令组是 MVP 目标面，待实现。
+> **迁移状态**：`app` 命令组（create / list / pull / push / validate / run / publish）已在 `0.4.0-alpha.5` 落地（`src/cli/src/app/`：`client` / `manifest` / `commands`）；质量分析与取证命令保留。基址取 `--base-url` 或 `QTCLOUD_CODE_API_BASE`（默认 `https://api.quanttide.com/qtcloud-code`），令牌取 `--token` 或 `QTCLOUD_CODE_TOKEN`（回退 `QTCLOUD_SERVICE_TOKEN`）。
 
 ## 目标命令组：app
 

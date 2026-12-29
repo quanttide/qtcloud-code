@@ -2,7 +2,7 @@
 
 `qtcloud-code` 是编程云命令行（Rust，安装 `cargo install qtcloud-code-cli`）。MVP 目标下主命令是 `app` 生命周期组，供 AI Agent 创建、修改、运行和发布应用；既有质量审查与取证命令保留为开发辅助。
 
-> **状态**：`app` 命令组为 MVP 目标面，待实现；现有版本只包含 `audit / review / reflect / assess / scaffold / refactor / contract`。
+> **状态**：`app` 命令组已在 `0.4.0-alpha.5` 实现（create / list / pull / push / validate / run / publish）；`audit / review / reflect / assess / scaffold / refactor / contract` 作为开发辅助保留。
 
 ## app — 应用生命周期
 
@@ -31,7 +31,7 @@ qtcloud-code app publish <app>
 | 参数 / 环境变量 | 说明 |
 |:----------------|:-----|
 | `--base-url <url>` / `QTCLOUD_CODE_API_BASE` | Provider 基址，默认 `https://api.quanttide.com/qtcloud-code` |
-| `--token <jwt>` / 身份云服务令牌 | `Authorization: Bearer` 凭据，scope `code:provider` |
+| `--token <jwt>` / `QTCLOUD_CODE_TOKEN`（回退 `QTCLOUD_SERVICE_TOKEN`） | `Authorization: Bearer` 凭据，scope `code:provider` |
 | `--json` | 结构化输出，便于 Agent 解析 |
 
 AI Agent 典型闭环：
@@ -46,7 +46,7 @@ qtcloud-code app run class-manager        # 取预览链接
 qtcloud-code app publish class-manager    # 用户确认后发布
 ```
 
-`app pull / push / validate` 操作的是应用绑定的代码库（`codebase`）；对使用者只暴露应用，代码库是代码层面的承载概念。
+`app pull / push / validate` 操作的是应用绑定的代码库（`codebase`）；对使用者只暴露应用，代码库是代码层面的承载概念。`pull`/`push` 对多段文件路径以 `%2F` 编码请求 Provider（通过网关单段路径参数）；`push` 只写草稿，不发布；`--json` 输出结构化对象，错误保留服务端 `error.code` / `error.message` / `details` 并以非零码退出。
 
 ## 辅助命令：review — 质量审查
 

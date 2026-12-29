@@ -71,6 +71,11 @@ enum Commands {
         #[command(subcommand)]
         action: ScaffoldAction,
     },
+    /// 应用生命周期：创建、拉取、校验、推送、运行与发布
+    App {
+        #[command(subcommand)]
+        action: qtcloud_code_cli::app::AppAction,
+    },
 }
 
 #[derive(Debug, Clone, Subcommand)]
@@ -229,6 +234,10 @@ fn main() {
         Commands::Scaffold { action } => match action {
             ScaffoldAction::Tests { path, lang, output } => run_scaffold_tests(&path, lang, output),
             ScaffoldAction::Code { path, lang, output } => run_scaffold_code(&path, lang, output),
+        },
+        Commands::App { action } => match qtcloud_code_cli::app::run_app(action) {
+            Ok(()) => Ok(true),
+            Err(message) => Err(message),
         },
     };
 

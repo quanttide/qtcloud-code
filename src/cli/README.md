@@ -34,6 +34,24 @@ cargo run -- review <path>
 
 ## 使用
 
+### 应用生命周期（MVP 主链路）
+
+```sh
+export QTCLOUD_CODE_TOKEN=<身份云服务令牌>
+# 可选：export QTCLOUD_CODE_API_BASE=https://api.quanttide.com/qtcloud-code
+
+qtcloud-code app create class-manager --title "班级管理"
+qtcloud-code app list
+qtcloud-code app pull class-manager ./class-manager
+# 生成/修改 app.yaml、index.html 等
+qtcloud-code app validate class-manager ./class-manager
+qtcloud-code app push class-manager ./class-manager   # 只写草稿
+qtcloud-code app run class-manager                    # 预览链接
+qtcloud-code app publish class-manager                # 发布并返回访问链接
+```
+
+通用参数：`--base-url`（或 `QTCLOUD_CODE_API_BASE`）、`--token`（或 `QTCLOUD_CODE_TOKEN`）、`--json`。
+
 ```sh
 # 审查目标目录
 qtcloud-code review src/

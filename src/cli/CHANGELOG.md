@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0-alpha.5] — 2026-12-29
+
+- **`app` 命令组（MVP 主链路：AI Agent 创建、修改、运行、发布应用）**
+  - `app create <name> --title ... [--description ...]`：`POST /applications`，缺省一并创建同名代码库
+  - `app list`：`GET /applications`，输出名称、标题、状态与访问链接
+  - `app pull <app> <dir>`：读应用绑定的 `codebase`，下载 `app.yaml` 与草稿文件到本地（路径安全校验）
+  - `app push <app> <dir>`：上传本地目录到代码库草稿（多段路径以 `%2F` 编码通过网关；`push` 不发布）
+  - `app validate <app> [<dir>]`：校验应用存在、本地 manifest（实体/字段/视图）、应用名一致、入口 `index.html` 与相对依赖
+  - `app run <app>`：`POST /applications/{app}/run`，输出预览地址
+  - `app publish <app>`：`POST /applications/{app}/publish`，输出版本号与访问链接
+  - 通用参数：`--base-url` / `QTCLOUD_CODE_API_BASE`（默认 `https://api.quanttide.com/qtcloud-code`）、`--token` / `QTCLOUD_CODE_TOKEN`（回退 `QTCLOUD_SERVICE_TOKEN`）、`--json`；错误保留服务端 `code`/`message`/`details` 并以非零码退出
+  - 新增 `src/app/`（`client` / `manifest` / `commands`）与 mock HTTP 集成测试 `tests/app.rs`
+
 ## [0.4.0-alpha.2] — 2026-12-15
 
 - **`assess` 命令：事实面两道（自 `qtfounder code` 整体迁入，qtfounder 侧已下线）**
