@@ -2,7 +2,7 @@
 
 `src/provider` 是编程云服务端（Go）。MVP 目标面暴露两个基本概念：**代码库（Codebase）**保存源码与 `app.yaml`，**应用（Application）**引用代码库并承接运行、发布；另外提供 assistant 会话与运行/发布动作。接口实现状态见 [provider 开发指南](../dev-guide/provider.md)。
 
-> **状态**：`codebases` 与代码库文件（`/codebases/{codebase}/files`，含 `app.yaml` manifest 校验）已在 `v0.1.0-alpha.6` 落地；`applications`、`codebase/changes`、`codebase/apply`、`run`、`publish` 为 MVP 目标接口，尚待落地。旧 `codebase → deliverable → files`、`contract` / `verification` / `submit` 与 assistant（`codebase/deliverable`）冻结，迁移完成前两套并存，验收后删除。
+> **状态**：`codebases`、代码库文件（`/codebases/{codebase}/files`，含 `app.yaml` manifest 校验）、`applications`、`run`、`publish` 与内部只读内容接口已在 `v0.1.0-alpha.6` 落地；assistant 的 `codebase/changes`、`codebase/apply` 与任务体 `{message, codebase}` 尚待落地。旧 `codebase → deliverable → files`、`contract` / `verification` / `submit` 与 assistant（`codebase/deliverable`）冻结，迁移完成前两套并存，验收后删除。
 
 ## 基础信息
 
@@ -98,6 +98,9 @@ assistant 变更项 `{action, path, size?}`，`action` 取 `create` / `update` /
 | POST | `/assistant/sessions/{sessionId}/codebase/apply` | 把沙箱变更写回代码库草稿 |
 | POST | `/applications/{app}/run` | 启动/返回草稿预览地址 |
 | POST | `/applications/{app}/publish` | 发布当前草稿，返回访问链接与版本 |
+| GET | `/internal/applications/{app}/manifest?source=` | 内部只读：返回草稿或发布快照的 manifest（Runner 调用） |
+| GET | `/internal/applications/{app}/files?source=` | 内部只读：列出草稿或发布快照的文件 |
+| GET | `/internal/applications/{app}/files/{path...}?source=` | 内部只读：读取草稿或发布快照的文件正文 |
 
 ## 代码库接口
 
@@ -255,6 +258,16 @@ Provider 把应用绑定代码库的当前草稿（含 `app.yaml` 与全部文�
 - 再次发布生成新版本（`v2`、`v3`…）并切换 Runner 的访问快照；
 - 代码库草稿缺少 `app.yaml` 时回 `422 invalid_manifest`，缺少入口 `index.html` 时回 `400 invalid_request`；`app.yaml` 的 `name` 与应用 `name` 不一致回 `422 invalid_manifest`；
 - 发布快照不可变；旧版本保留用于回退（MVP 不提供回退接口）。
+
+## 内部只读内容接口（Runner 调用）
+
+供 Runner 按应用读取绑定代码库的草稿或当前发布快照；同样要求 `Authorization: Bearer <身份云服务令牌>`（scope `code:provider`）。`source` 取 `draft`（缺省）或 `published`：
+
+- `GET /internal/applications/{app}/manifest?source=` → 解析后的 manifest；`app.yaml` 缺失或不合法回 `422 invalid_manifest`；
+- `GET /internal/applications/{app}/files?source=` → `{"files":[{name, size, etag, updated_at}]}`，按 `name` 升序；
+- `GET /internal/applications/{app}/files/{path...}?source=` → 文件正文，响应头带 `ETag` 与 `Last-Modified`；
+
+`draft` 读绑定代码库当前草稿；`published` 读当前发布指针指向的不可变快照，应用尚未发布回 `404 not_found`；`source` 非法回 `400 invalid_request`。
 
 ## 数据布局
 

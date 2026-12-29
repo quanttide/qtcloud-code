@@ -25,6 +25,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/quanttide/qtcloud-code-provider/internal/application"
 	"github.com/quanttide/qtcloud-code-provider/internal/assistant"
 	"github.com/quanttide/qtcloud-code-provider/internal/auth"
 	"github.com/quanttide/qtcloud-code-provider/internal/codebase"
@@ -88,7 +89,13 @@ func main() {
 		log.Fatalf("auth: %v", err)
 	}
 	if authn != nil {
-		codebase.NewHandler(st, authn).Register(mux)
+		appHandler := application.NewHandler(st, authn, application.Config{
+			RunnerBaseURL: os.Getenv("QTCLOUD_CODE_RUNNER_BASE_URL"),
+		})
+		codebaseHandler := codebase.NewHandler(st, authn)
+		codebaseHandler.SetReferenceChecker(appHandler)
+		codebaseHandler.Register(mux)
+		appHandler.Register(mux)
 		contract.NewHandler(st, authn).Register(mux)
 		piClient := pi.NewClient(pi.Config{
 			BaseURL:        env("QTCLOUD_PI_BASE_URL", ""),

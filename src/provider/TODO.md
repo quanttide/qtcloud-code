@@ -23,10 +23,10 @@
 ### `v0.1.0-alpha.6`：应用闭环
 
 - [x] `/codebases/{codebase}/files` 直挂文件路由与 handler（列表/读/写/删，`If-Match`、16 MiB、元文件不特殊处理；写 `app.yaml` 校验 manifest，`internal/manifest`）
-- [ ] `applications` 集合与 CRUD、缺省同名 codebase 绑定、`manifest` 解析与 `422 invalid_manifest`
-- [ ] `run` / `publish` 动作实现与 `QTCLOUD_CODE_RUNNER_BASE_URL` 配置；publish 快照冻结、版本递增、发布指针更新
-- [ ] 内部只读内容接口（供 Runner 读取绑定代码库草稿、发布快照与 `manifest`，服务令牌鉴权）
-- [ ] 发布前静态依赖检查（入口存在、入口引用的相对路径资源存在）
+- [x] `applications` 集合与 CRUD、缺省同名 codebase 绑定、`manifest` 解析与 `422 invalid_manifest`
+- [x] `run` / `publish` 动作实现与 `QTCLOUD_CODE_RUNNER_BASE_URL` 配置；publish 快照冻结、版本递增、发布指针更新
+- [x] 内部只读内容接口（供 Runner 读取绑定代码库草稿、发布快照与 `manifest`，服务令牌鉴权）
+- [x] 发布前静态依赖检查（入口存在、入口引用的相对路径资源存在）
 - [ ] assistant 会话与写回改 `codebase` 上下文（`codebase/changes`、`codebase/apply`，同步路径 `codebases/<codebase>/files/`）
 - [ ] 测试：新增/修改 handler 单测与端到端（代码库文件、applications、assistant 写回、run/publish、鉴权矩阵、路径安全、发布后草稿隔离）；旧面测试保留至验收后
 - [ ] 闸门：`cd src/provider && gofmt -l . && go vet ./... && go test ./...`

@@ -154,16 +154,27 @@ type codeMetadata struct {
 	Codebases []codebaseSummary `json:"codebases"`
 }
 
+// CodebaseReferenceChecker 查询代码库是否仍被应用引用。
+type CodebaseReferenceChecker interface {
+	CodebaseInUse(name string) (bool, error)
+}
+
 // Handler 是代码库与交付物端点的 HTTP 处理器。
 type Handler struct {
-	st  store.Store
-	a   *auth.Authenticator
-	now func() time.Time
+	st   store.Store
+	a    *auth.Authenticator
+	now  func() time.Time
+	refs CodebaseReferenceChecker
 }
 
 // NewHandler 构造处理器。
 func NewHandler(st store.Store, a *auth.Authenticator) *Handler {
 	return &Handler{st: st, a: a, now: time.Now}
+}
+
+// SetReferenceChecker 设置代码库引用检查（删除仍被应用引用的代码库时拒绝）。
+func (h *Handler) SetReferenceChecker(c CodebaseReferenceChecker) {
+	h.refs = c
 }
 
 // Register 挂载代码库、交付物与文件路由。
@@ -289,6 +300,95 @@ func writeError(w http.ResponseWriter, status int, code, msg string) {
 	})
 }
 
+// EnsureCodebase 在代码库不存在时创建（供应用绑定缺省同名代码库使用）。
+func EnsureCodebase(st store.Store, name, title string) (bool, error) {
+	if _, err := loadCodebaseFrom(st, name); err == nil {
+		return false, nil
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return false, err
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	cb := Codebase{
+		ID:        newUUID(),
+		Name:      name,
+		Title:     title,
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+	raw, err := json.MarshalIndent(cb, "", "  ")
+	if err != nil {
+		return false, err
+	}
+	if err := st.PutObject(codebaseKey(name), raw); err != nil {
+		return false, err
+	}
+	_ = syncMetadataFrom(st)
+	return true, nil
+}
+
+func loadCodebaseFrom(st store.Store, name string) (*Codebase, error) {
+	raw, err := st.GetObject(codebaseKey(name))
+	if err != nil {
+		return nil, err
+	}
+	var cb Codebase
+	if err := json.Unmarshal(raw, &cb); err != nil {
+		return nil, fmt.Errorf("解析代码库: %w", err)
+	}
+	return &cb, nil
+}
+
+func allCodebasesFrom(st store.Store) ([]Codebase, error) {
+	listing, err := st.ListObjects("codebases/", "/")
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Codebase, 0)
+	for _, obj := range listing.Objects {
+		if !strings.HasSuffix(obj.Key, ".json") {
+			continue
+		}
+		name := strings.TrimSuffix(strings.TrimPrefix(obj.Key, "codebases/"), ".json")
+		if name == "" || strings.Contains(name, "/") {
+			continue
+		}
+		cb, err := loadCodebaseFrom(st, name)
+		if err != nil {
+			if errors.Is(err, store.ErrNotFound) {
+				continue
+			}
+			return nil, err
+		}
+		out = append(out, *cb)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
+}
+
+func syncMetadataFrom(st store.Store) error {
+	list, err := allCodebasesFrom(st)
+	if err != nil {
+		return err
+	}
+	md := codeMetadata{
+		Schema:    metadataSchema,
+		PathRule:  metadataPathRule,
+		Codebases: make([]codebaseSummary, 0, len(list)),
+	}
+	for _, cb := range list {
+		md.Codebases = append(md.Codebases, codebaseSummary{
+			Name:      cb.Name,
+			Title:     cb.Title,
+			UpdatedAt: cb.UpdatedAt,
+		})
+	}
+	raw, err := json.MarshalIndent(md, "", "  ")
+	if err != nil {
+		return err
+	}
+	return st.PutObject(metadataKey, raw)
+}
+
 func (h *Handler) loadCodebaseTarget(w http.ResponseWriter, r *http.Request) (*Codebase, bool) {
 	name := r.PathValue("codebase")
 	if !validSlug(name) {
@@ -322,67 +422,16 @@ func (h *Handler) touchCodebase(cb *Codebase) error {
 }
 
 func (h *Handler) load(name string) (*Codebase, error) {
-	raw, err := h.st.GetObject(codebaseKey(name))
-	if err != nil {
-		return nil, err
-	}
-	var cb Codebase
-	if err := json.Unmarshal(raw, &cb); err != nil {
-		return nil, fmt.Errorf("解析代码库: %w", err)
-	}
-	return &cb, nil
+	return loadCodebaseFrom(h.st, name)
 }
 
 func (h *Handler) allCodebases() ([]Codebase, error) {
-	listing, err := h.st.ListObjects("codebases/", "/")
-	if err != nil {
-		return nil, err
-	}
-	out := make([]Codebase, 0)
-	for _, obj := range listing.Objects {
-		if !strings.HasSuffix(obj.Key, ".json") {
-			continue
-		}
-		name := strings.TrimSuffix(strings.TrimPrefix(obj.Key, "codebases/"), ".json")
-		if name == "" || strings.Contains(name, "/") {
-			continue
-		}
-		cb, err := h.load(name)
-		if err != nil {
-			if errors.Is(err, store.ErrNotFound) {
-				continue
-			}
-			return nil, err
-		}
-		out = append(out, *cb)
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
-	return out, nil
+	return allCodebasesFrom(h.st)
 }
 
 // syncMetadata 重写桶根 metadata.json：只登记 qtcloud-code 自己的代码库。
 func (h *Handler) syncMetadata() error {
-	list, err := h.allCodebases()
-	if err != nil {
-		return err
-	}
-	md := codeMetadata{
-		Schema:    metadataSchema,
-		PathRule:  metadataPathRule,
-		Codebases: make([]codebaseSummary, 0, len(list)),
-	}
-	for _, cb := range list {
-		md.Codebases = append(md.Codebases, codebaseSummary{
-			Name:      cb.Name,
-			Title:     cb.Title,
-			UpdatedAt: cb.UpdatedAt,
-		})
-	}
-	raw, err := json.MarshalIndent(md, "", "  ")
-	if err != nil {
-		return err
-	}
-	return h.st.PutObject(metadataKey, raw)
+	return syncMetadataFrom(h.st)
 }
 
 func (h *Handler) getMetadata(w http.ResponseWriter, _ *http.Request) {
@@ -560,6 +609,17 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 		}
 		writeError(w, http.StatusInternalServerError, "internal_error", "读取代码库失败: "+err.Error())
 		return
+	}
+	if h.refs != nil {
+		inUse, err := h.refs.CodebaseInUse(name)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "internal_error", "检查代码库引用失败: "+err.Error())
+			return
+		}
+		if inUse {
+			writeError(w, http.StatusConflict, "conflict", "代码库仍被应用引用")
+			return
+		}
 	}
 	if err := h.st.DeletePrefix(codebasePrefix(name)); err != nil {
 		writeError(w, http.StatusInternalServerError, "internal_error", "删除代码库内容失败: "+err.Error())
