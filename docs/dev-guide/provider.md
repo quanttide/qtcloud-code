@@ -1,23 +1,29 @@
 # provider 开发指南
 
-`src/provider` 是编程云服务端（Go）。MVP 目标下，它只保存 **应用（App）**、应用代码与 manifest、发布快照，承接 assistant 会话与运行/发布动作；接口细节见 [provider 接口参考](../api-references/provider.md)。
+`src/provider` 是编程云服务端（Go）。MVP 目标下，它维护**代码库（Codebase）**与**应用（Application）**两个基本概念：代码库保存源码与 `app.yaml`，应用引用一个代码库并承接运行、发布与数据归属；接口细节见 [provider 接口参考](../api-references/provider.md)。
 
-> **迁移状态**：当前实现仍是 `codebase → deliverable → files` + `contract` / `verification` / 提交闸门 + assistant。`apps` 接口与 assistant 的 `app` 上下文是 MVP 目标面，待实现；旧接口冻结，不再扩展，验收后删除。
+> **迁移状态**：当前实现已有 `codebase` 与 `codebase → deliverable → files`、`contract` / `verification` / 提交闸门与 assistant。目标面是在保留 `codebase` 的前提下：文件直接挂在代码库下（`/codebases/{codebase}/files`）、新增 `applications`、assistant 上下文改为 `codebase`、新增 `run` / `publish`。`deliverable` / `contract` / `verification` / `submit` 等旧面冻结，不再扩展，验收后删除。
 
 ## 目标定位
 
-- 一个应用一个 `name`（slug）+ `title` / `description` + `manifest` + `files`；
-- 草稿文件与已发布快照分离：`files/` 是当前草稿，`published/<version>/` 是发布快照；
-- `run` 返回 Runtime 预览地址，`publish` 冻结快照并返回访问链接；
-- 通过 assistant 会话让 AI 基于当前应用代码与 manifest 生成/修改，变更写回草稿；
+- **代码库**是一个 `name`（slug）+ `title` / `description` + `files`（含根目录 `app.yaml`），是 AI 与开发者写代码的地方；
+- **应用**引用一个代码库（`codebase`），有 `status`、`preview_url` / `access_url` 与发布指针 `published`，是运行、发布与记录归属的单元；
+- 草稿文件在代码库下，发布快照在应用下：`codebases/<代码库>/files/` 是草稿，`applications/<应用>/published/<version>/` 是发布快照；
+- `run` 返回 Runtime 预览地址，`publish` 冻结代码库当前草稿并返回访问链接；
+- 通过 assistant 会话让 AI 基于代码库文件与 `app.yaml` 生成/修改，变更写回代码库草稿；
 - 不依赖 git，不执行构建/测试流水线，不依赖办公云。
 
 ## 目标数据模型
 
 ```text
-App
+Codebase
 ├── name / title / description
-├── manifest                 应用结构声明（app.yaml）
+└── files（草稿代码与根目录 app.yaml）
+
+Application
+├── name / title / description
+├── codebase                 引用的代码库（缺省与 name 同名）
+├── manifest                 代码库 app.yaml 的解析结果
 ├── status                   draft | published
 ├── preview_url / access_url 由 Runtime 提供
 ├── created_at / updated_at
@@ -28,55 +34,68 @@ App
 
 ```text
 <数据根目录或桶>/
-├── apps/<应用>.json                         应用元数据、manifest 与发布指针
-├── apps/<应用>/files/<路径>                  草稿代码与 app.yaml
-├── apps/<应用>/published/<版本>/<路径>        发布快照（代码 + manifest）
-└── assistant/sessions/<会话>.json            会话对应的 pi Agent 与同步状态
+├── codebases/<代码库>.json                        代码库元数据
+├── codebases/<代码库>/files/<路径>                 草稿代码与 app.yaml
+├── applications/<应用>.json                        应用元数据、codebase 引用与发布指针
+├── applications/<应用>/published/<版本>/<路径>      发布快照（代码 + manifest）
+├── applications/<应用>/records/<实体>/<记录>.json   记录（Runtime 写入）
+└── assistant/sessions/<会话>.json                  会话对应的 pi Agent 与同步状态
 ```
 
 ## 目标接口
 
 | 方法 | 路径 | 说明 |
 |:-----|:-----|:-----|
-| GET / POST | `/apps` | 列出、创建应用 |
-| GET / DELETE | `/apps/{app}` | 读取、删除应用 |
-| GET | `/apps/{app}/files` | 列出草稿文件元信息 |
-| GET / PUT / DELETE | `/apps/{app}/files/{path...}` | 读写草稿文件（写支持 `If-Match`） |
-| POST | `/assistant/sessions/{sessionId}/messages` | 发送消息（SSE），请求体 `{message, app}` |
-| GET | `/assistant/sessions/{sessionId}/app/changes?app=` | 列出沙箱与原应用的差异 |
-| POST | `/assistant/sessions/{sessionId}/app/apply` | 把沙箱变更写回应用草稿 |
+| GET / POST | `/codebases` | 列出、创建代码库 |
+| GET / PATCH / DELETE | `/codebases/{codebase}` | 读取、更新、删除代码库 |
+| GET | `/codebases/{codebase}/files` | 列出代码库文件元信息 |
+| GET / PUT / DELETE | `/codebases/{codebase}/files/{path...}` | 读写代码库文件（写支持 `If-Match`） |
+| GET / POST | `/applications` | 列出、创建应用 |
+| GET / DELETE | `/applications/{app}` | 读取、删除应用 |
+| POST | `/assistant/sessions/{sessionId}/messages` | 发送消息（SSE），请求体 `{message, codebase}` |
+| GET | `/assistant/sessions/{sessionId}/codebase/changes?codebase=` | 列出沙箱与代码库的差异 |
+| POST | `/assistant/sessions/{sessionId}/codebase/apply` | 把沙箱变更写回代码库草稿 |
 | DELETE | `/assistant/sessions/{sessionId}` | 释放会话对应 Agent |
-| POST | `/apps/{app}/run` | 启动/返回 Runtime 预览地址 |
-| POST | `/apps/{app}/publish` | 冻结发布快照并返回访问链接 |
+| POST | `/applications/{app}/run` | 启动/返回 Runtime 预览地址 |
+| POST | `/applications/{app}/publish` | 冻结发布快照并返回访问链接 |
 
 详细请求/响应见 [provider 接口参考](../api-references/provider.md)。
 
-## 复用与改造现有模块
+## 与现有模块的关系
 
 | 现有模块 | 迁移做法 |
 |:---------|:---------|
-| `internal/store` | 复用 file/oss 与 ETag / `If-Match`；键前缀从 `codebases/` 换成 `apps/` |
+| `internal/store` | 复用 file/oss 与 ETag / `If-Match`；保留 `codebases/` 前缀，新增 `applications/` 前缀 |
 | `internal/pi` | 复用 Agent 创建/删除、沙箱文件读写与 SSE |
-| `internal/codecontext` | 从「代码库 + 交付物」快照改为「应用 + manifest + 草稿文件」快照 |
-| `internal/assistant` | 会话参数从 `codebase/deliverable` 改为 `app`；同步路径 `apps/<app>/files/`；变更与写回改名 `app/changes`、`app/apply` |
-| `internal/auth` | 沿用身份云服务 JWT 本地验签（`aud: qtcloud-code`、scope `code:provider`） |
-| `internal/codebase` | 冻结为旧面；后续删除或仅在迁移期内保留兼容 |
+| `internal/codecontext` | 保留代码库快照，去掉交付物维度：代码库 + `app.yaml` + 文件清单 |
+| `internal/assistant` | 会话参数改为 `codebase`；同步路径 `codebases/<codebase>/files/`；变更与写回改名 `codebase/changes`、`codebase/apply` |
+| `internal/codebase` | 保留代码库 CRUD；新增 `files` 直挂路由；`deliverables` 及 `submit` / `verification` 冻结，不再出现在新文档与 CLI 主流程 |
 | `internal/contract` | 不属于 MVP 主链路，冻结；不再出现在新文档与 CLI 主流程 |
+| `internal/application`（新增） | 应用 CRUD、`codebase` 绑定、`manifest` 读取、`run` / `publish` |
+| `internal/auth` | 沿用身份云服务 JWT 本地验签（`aud: qtcloud-code`、scope `code:provider`） |
 
 ## assistant 改造要点
 
-- 进入会话时把 `apps/<app>/files/` 同步到 Agent 沙箱对应目录，并注入应用说明、manifest 与文件清单；
-- 消息请求 `{message, app}`；流式透传 SSE（`token` / `done` / `error` 等）；
-- 用户确认后 `app/apply` 把沙箱 `create / update / delete` 写回草稿；写回不自动发布；
+- 进入会话时把 `codebases/<codebase>/files/` 同步到 Agent 沙箱对应目录，并注入代码库说明、`app.yaml` 与文件清单；
+- 消息请求 `{message, codebase}`；流式透传 SSE（`token` / `done` / `error` 等）；
+- 用户确认后 `codebase/apply` 把沙箱 `create / update / delete` 写回代码库草稿；写回不自动发布；
 - Agent 过期（`404`）时重建并重试一次；服务端只存 Agent 标识与同步摘要，不存对话消息历史；
 - 会话标识由调用方生成，`^[A-Za-z0-9][A-Za-z0-9_-]*$`。
 
+## 应用与代码库的绑定
+
+- `POST /applications` 的 `codebase` 可选，缺省等于应用 `name`；代码库不存在时一并创建；
+- 一个应用只绑定一个代码库；MVP 不做代码库复用到多个应用；
+- 应用对象返回 `manifest`（读取所绑定代码库根目录 `app.yaml` 的结果）；`app.yaml` 不合法时返回 `422 invalid_manifest` 供调用方修正；
+- 删除应用不删除代码库；删除代码库前需先解除应用绑定（或由调用方先删应用），避免悬空引用。
+
 ## 运行与发布
 
-- Provider 不直接执行应用；`POST /apps/{app}/run` 返回 Runtime 预览地址（草稿），可带访问参数或短期票据；
-- `POST /apps/{app}/publish`：把当前草稿文件与 manifest 复制到 `published/<version>/`，更新应用发布指针，返回 `{version, url, published_at}`；
+- Provider 不直接执行应用；`POST /applications/{app}/run` 返回 Runtime 预览地址（读取应用绑定代码库的当前草稿），可带访问参数或短期票据；
+- `POST /applications/{app}/publish`：把应用绑定代码库的当前草稿（含 `app.yaml` 与全部文件）复制到 `applications/<app>/published/<version>/`，更新应用发布指针，返回 `{version, url, published_at}`；
+- 发布前校验 `app.yaml` 结构与入口 `index.html`；`app.yaml` 的 `name` 应与应用 `name` 一致；
 - 发布快照不可变；再次发布生成新版本并切换 Runtime 的 `access_url`；
-- Runtime 读取发布快照可通过 Provider 内部只读接口或共享桶前缀，二选一在实现阶段定稿；用户侧只接触公开访问链接。
+- Runtime 读取代码库草稿与发布快照可通过 Provider 内部只读接口或共享桶前缀，二选一在实现阶段定稿；用户侧只接触公开访问链接。
 
 ## 配置与运行
 
@@ -89,4 +108,4 @@ cd src/provider
 gofmt -l . && go vet ./... && go test ./...
 ```
 
-新增 `/apps`、`run`、`publish` 与 `app/apply` 后需补对应 handler 与端到端测试；迁移期保留旧接口测试，删除旧面时同步清理。
+新增 `codebase files`、`applications`、`run`、`publish` 与 `codebase/apply` 后需补对应 handler 与端到端测试；迁移期保留旧接口测试，删除旧面时同步清理。

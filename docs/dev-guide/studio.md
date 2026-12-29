@@ -36,7 +36,7 @@ src/studio/
 - `AuthApi.login` 向 `POST <defaultAuthBase>/oauth/token` 提交 `grant_type=password`；`QTCLOUD_AUTH_BASE` 可覆盖，默认 `https://api.quanttide.com/qtcloud-auth`；`502/503/504` 提示认证服务唤醒，账号或密码错误与停用账号有明确文案；
 - `HttpCodeClient(baseUrl, token)` 默认基址来自 `QTCLOUD_CODE_API_BASE`（默认 `https://api.quanttide.com/qtcloud-code`）；未登录提示先登录；
 - 连接后依次拉取代码库、交付物与 `.html` / `.htm` 文件并默认选中第一项；Web 端用 `platformViewRegistry` 创建 `HTMLIFrameElement`（`srcdoc` + `sandbox="allow-scripts"`），非 Web 平台占位；
-- 迁移到 MVP 后，这一页可改为预览某个 App 的 `preview_url`，无需在 Studio 内重复文件选择。
+- 迁移到 MVP 后，这一页可改为预览某个应用的 `preview_url`，无需在 Studio 内重复文件选择。
 
 ### 架构页
 

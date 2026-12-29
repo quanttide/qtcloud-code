@@ -18,13 +18,13 @@ qtcloud-code app publish <app>
 
 | 命令 | 请求接口 | 输出 |
 |:-----|:---------|:-----|
-| `app create` | `POST /apps` | 应用名、状态；失败保留错误信息 |
-| `app list` | `GET /apps` | 名称、标题、状态、访问链接 |
-| `app pull` | `GET /apps/{app}` + `/files*` | 把 `app.yaml` 与草稿文件写入本地目录 |
-| `app push` | `PUT /apps/{app}/files/{path...}` | 上传本地文件与 manifest，不改发布快照 |
+| `app create` | `POST /applications` | 应用名、状态；缺省同时创建同名代码库 |
+| `app list` | `GET /applications` | 名称、标题、状态、访问链接 |
+| `app pull` | `GET /applications/{app}` + `GET /codebases/{codebase}/files*` | 读应用绑定的 `codebase`，把 `app.yaml` 与草稿文件写入本地目录 |
+| `app push` | `PUT /codebases/{codebase}/files/{path...}` | 上传本地文件与 manifest 到代码库草稿，不改发布快照 |
 | `app validate` | 本地 manifest + 文件清单 | 校验实体、字段、视图与入口 `index.html` |
-| `app run` | `POST /apps/{app}/run` | 打印预览地址 |
-| `app publish` | `POST /apps/{app}/publish` | 打印版本号与公开访问链接 |
+| `app run` | `POST /applications/{app}/run` | 打印预览地址 |
+| `app publish` | `POST /applications/{app}/publish` | 打印版本号与公开访问链接 |
 
 通用参数：
 
@@ -45,6 +45,8 @@ qtcloud-code app push class-manager ./class-manager
 qtcloud-code app run class-manager        # 取预览链接
 qtcloud-code app publish class-manager    # 用户确认后发布
 ```
+
+`app pull / push / validate` 操作的是应用绑定的代码库（`codebase`）；对使用者只暴露应用，代码库是代码层面的承载概念。
 
 ## 辅助命令：review — 质量审查
 

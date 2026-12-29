@@ -1,8 +1,8 @@
 # provider 接口参考
 
-`src/provider` 是编程云服务端（Go）。MVP 目标面只暴露**应用（App）**、应用文件、assistant 会话以及运行/发布动作；接口实现状态见 [provider 开发指南](../dev-guide/provider.md)。
+`src/provider` 是编程云服务端（Go）。MVP 目标面暴露两个基本概念：**代码库（Codebase）**保存源码与 `app.yaml`，**应用（Application）**引用代码库并承接运行、发布；另外提供 assistant 会话与运行/发布动作。接口实现状态见 [provider 开发指南](../dev-guide/provider.md)。
 
-> **状态**：以下 `/apps*`、`app/changes`、`app/apply`、`run`、`publish` 为 MVP 目标接口，尚未在当前代码落地。当前代码仍是旧 `codebase / deliverable / contract / verification / submit / assistant` 接口；迁移完成前两套并存，旧面冻结，验收后删除。
+> **状态**：以下 `codebase files`、`applications`、`codebase/changes`、`codebase/apply`、`run`、`publish` 为 MVP 目标接口，尚未在当前代码落地。当前代码仍是 `codebase → deliverable → files`、`contract` / `verification` / `submit` 与 assistant（`codebase/deliverable`）；迁移完成前两套并存，旧面冻结，验收后删除。
 
 ## 基础信息
 
@@ -34,8 +34,8 @@
 | 400 | `invalid_request` | 参数、路径或请求体校验失败 |
 | 401 | `unauthorized` / `token_expired` | 缺少凭据、令牌无效/过期 |
 | 403 | `forbidden` | 服务令牌缺少 `code:provider` scope |
-| 404 | `not_found` | 应用、文件、会话对象不存在 |
-| 409 | `conflict` | 应用重名、状态冲突、`If-Match` 不符（`etag_mismatch`） |
+| 404 | `not_found` | 代码库、应用、文件、会话对象不存在 |
+| 409 | `conflict` | 代码库/应用重名、状态冲突、`If-Match` 不符（`etag_mismatch`） |
 | 413 | `payload_too_large` | 文件或请求体超限 |
 | 422 | `invalid_manifest` | `app.yaml` 结构或 `views` 不合法 |
 | 500 | `internal_error` | 存储或服务端内部错误 |
@@ -43,25 +43,39 @@
 
 ## 资源模型
 
-### App
+### Codebase
+
+| 字段 | 类型 | 说明 |
+|:-----|:-----|:-----|
+| `id` | string | 服务端生成的标识 |
+| `name` | string | slug，`^[a-z0-9][a-z0-9-]*$`，创建后不可改 |
+| `title` | string | 标题，必填 |
+| `description` | string | 说明，可选 |
+| `target` | string | 既有字段，不透明字符串，可选 |
+| `created_at` / `updated_at` | string | ISO 8601 |
+
+代码库直接持有文件（`codebases/<codebase>/files/`），含根目录 `app.yaml`。
+
+### Application
 
 | 字段 | 类型 | 说明 |
 |:-----|:-----|:-----|
 | `name` | string | slug，`^[a-z0-9][a-z0-9-]*$`，创建后不可改 |
 | `title` | string | 标题，必填 |
 | `description` | string | 说明，可选 |
-| `manifest` | object | 应用结构声明（`app.yaml` 解析结果），声明实体、字段与视图 |
+| `codebase` | string | 绑定的代码库名；创建时缺省等于 `name`，不存在则一并创建 |
+| `manifest` | object | 绑定代码库根目录 `app.yaml` 的解析结果（只读投影） |
 | `status` | string | `draft` / `published` |
 | `preview_url` | string | Runtime 草稿预览地址（运行后可用） |
 | `access_url` | string | Runtime 发布访问地址（首次发布后可用） |
 | `published` | object \| 缺省 | `{version, published_at, url}` |
 | `created_at` / `updated_at` | string | ISO 8601 |
 
-### AppFile
+### CodebaseFile
 
 文件元信息 `{name, size, etag, updated_at}`。路径按 `/` 分段，拒绝空段、`.`、`..` 与反斜杠；单文件上限 16 MiB。
 
-### DeliverableChange
+### FileChange
 
 assistant 变更项 `{action, path, size?}`，`action` 取 `create` / `update` / `delete`。
 
@@ -70,27 +84,27 @@ assistant 变更项 `{action, path, size?}`，`action` 取 `create` / `update` /
 | 方法 | 路径 | 说明 |
 |:-----|:-----|:-----|
 | GET | `/healthz` | 健康检查（公开） |
-| GET | `/apps` | 列出应用，按 `name` 升序 |
-| POST | `/apps` | 创建应用 |
-| GET | `/apps/{app}` | 读取应用 |
-| DELETE | `/apps/{app}` | 删除应用及其草稿、发布快照 |
-| GET | `/apps/{app}/files` | 列出草稿文件 |
-| GET | `/apps/{app}/files/{path...}` | 读取草稿文件正文（带 `ETag`、`Last-Modified`） |
-| PUT | `/apps/{app}/files/{path...}` | 写入草稿文件（≤16 MiB，支持 `If-Match`） |
-| DELETE | `/apps/{app}/files/{path...}` | 删除草稿文件（幂等 `204`） |
-| POST | `/assistant/sessions/{sessionId}/messages` | 发送消息（SSE），请求体 `{message, app}` |
+| GET / POST | `/codebases` | 列出、创建代码库 |
+| GET / PATCH / DELETE | `/codebases/{codebase}` | 读取、更新、删除代码库 |
+| GET | `/codebases/{codebase}/files` | 列出代码库文件 |
+| GET | `/codebases/{codebase}/files/{path...}` | 读取文件正文（带 `ETag`、`Last-Modified`） |
+| PUT | `/codebases/{codebase}/files/{path...}` | 写入文件（≤16 MiB，支持 `If-Match`） |
+| DELETE | `/codebases/{codebase}/files/{path...}` | 删除文件（幂等 `204`） |
+| GET / POST | `/applications` | 列出、创建应用 |
+| GET / DELETE | `/applications/{app}` | 读取、删除应用 |
+| POST | `/assistant/sessions/{sessionId}/messages` | 发送消息（SSE），请求体 `{message, codebase}` |
 | DELETE | `/assistant/sessions/{sessionId}` | 释放会话对应 Agent（幂等 `204`） |
-| GET | `/assistant/sessions/{sessionId}/app/changes?app={app}` | 列出沙箱与草稿的差异 |
-| POST | `/assistant/sessions/{sessionId}/app/apply` | 把沙箱变更写回草稿 |
-| POST | `/apps/{app}/run` | 启动/返回草稿预览地址 |
-| POST | `/apps/{app}/publish` | 发布当前草稿，返回访问链接与版本 |
+| GET | `/assistant/sessions/{sessionId}/codebase/changes?codebase={codebase}` | 列出沙箱与代码库的差异 |
+| POST | `/assistant/sessions/{sessionId}/codebase/apply` | 把沙箱变更写回代码库草稿 |
+| POST | `/applications/{app}/run` | 启动/返回草稿预览地址 |
+| POST | `/applications/{app}/publish` | 发布当前草稿，返回访问链接与版本 |
 
-## 应用接口
+## 代码库接口
 
-### 创建应用
+### 创建代码库
 
 ```http
-POST /apps
+POST /codebases
 Content-Type: application/json
 
 {
@@ -100,25 +114,53 @@ Content-Type: application/json
 }
 ```
 
-响应 `201`：`App` 对象。`name` 须匹配 slug 正则，`title` 必填，重名回 `409 conflict`。创建后可以 `files` 写入 `app.yaml` 与代码，或直接通过 assistant 生成。
+响应 `201`：`Codebase` 对象。`name` 须匹配 slug 正则，`title` 必填，重名回 `409 conflict`。通常由创建应用时自动建立，也可单独创建。
+
+### 列出、读取与删除
+
+- `GET /codebases` → `{"codebases":[...]}`，按 `name` 升序；
+- `GET /codebases/{codebase}` → `Codebase` 对象；
+- `PATCH /codebases/{codebase}` → 更新 `title` / `description` / `target`，`name` 不可改；
+- `DELETE /codebases/{codebase}` → 删除代码库及其文件；仍被应用引用时回 `409 conflict`。
+
+## 代码库文件
+
+- `GET /codebases/{codebase}/files` → `{"files":[{name, size, etag, updated_at}]}`，按 `name` 升序；
+- `GET /codebases/{codebase}/files/{path...}` → 文件正文，响应头带 `ETag` 与 `Last-Modified`；
+- `PUT /codebases/{codebase}/files/{path...}` → 写入草稿；支持 `If-Match`，不符回 `409 etag_mismatch`；超过 16 MiB 回 `413 payload_too_large`；写入 `app.yaml` 时校验 manifest，不合法回 `422 invalid_manifest`；
+- `DELETE /codebases/{codebase}/files/{path...}` → 删除文件，幂等 `204`。
+
+写文件只改代码库草稿；已发布应用的快照不受影响，直到下一次 `publish`。
+
+## 应用接口
+
+### 创建应用
+
+```http
+POST /applications
+Content-Type: application/json
+
+{
+  "name": "class-manager",
+  "title": "班级管理",
+  "description": "管理班级、登记学员、查询记录"
+}
+```
+
+响应 `201`：`Application` 对象。
+
+- `name` 须匹配 slug 正则，`title` 必填，重名回 `409 conflict`；
+- `codebase` 可选，缺省等于 `name`；对应代码库不存在时，一并创建（`title` 取应用标题）；
+- 创建应用不会创建文件；随后可写代码库文件，或直接通过 assistant 生成。
 
 ### 列出与读取
 
-- `GET /apps` → `{"apps":[...]}`，按 `name` 升序；
-- `GET /apps/{app}` → `App` 对象，含 `manifest`、`status` 与发布信息。
+- `GET /applications` → `{"applications":[...]}`，按 `name` 升序，含 `status`、`access_url`；
+- `GET /applications/{app}` → `Application` 对象，含 `codebase`、`manifest` 与发布信息。
 
 ### 删除
 
-`DELETE /apps/{app}`：删除应用元数据、草稿文件与发布快照；不存在回 `404 not_found`。
-
-## 应用文件
-
-- `GET /apps/{app}/files` → `{"files":[{name, size, etag, updated_at}]}`，按 `name` 升序；
-- `GET /apps/{app}/files/{path...}` → 文件正文，响应头带 `ETag` 与 `Last-Modified`；
-- `PUT /apps/{app}/files/{path...}` → 写草稿；支持 `If-Match`，不符回 `409 etag_mismatch`；超过 16 MiB 回 `413 payload_too_large`；写入 `app.yaml` 时校验 manifest，不合法回 `422 invalid_manifest`；
-- `DELETE /apps/{app}/files/{path...}` → 删草稿文件，幂等 `204`。
-
-写文件只改草稿；发布快照不受影响，直到下一次 `publish`。
+`DELETE /applications/{app}`：删除应用元数据与发布快照；不删除所绑定的代码库；不存在回 `404 not_found`。
 
 ## assistant 会话
 
@@ -129,14 +171,14 @@ Content-Type: application/json
 ```json
 {
   "message": "做一个班级管理应用，可以管理班级、登记学员、查询记录",
-  "app": "class-manager"
+  "codebase": "class-manager"
 }
 ```
 
-- `message` 必填；`app` 可选，指定时把应用草稿文件与 manifest 同步到 Agent 沙箱并注入应用说明与文件清单；
+- `message` 必填；`codebase` 可选，指定时把代码库草稿文件（含 `app.yaml`）同步到 Agent 沙箱并注入代码库说明与文件清单；
 - `sessionId` 须匹配 `^[A-Za-z0-9][A-Za-z0-9_-]*$`；
 - 成功返回 `200`、`Content-Type: text/event-stream`，事件透传 qtcloud-pi（常见 `token`、`done`、`error`）；
-- 请求体超过 1 MiB 回 `413`；应用不存在回 `404`；上游失败回 `502`。
+- 请求体超过 1 MiB 回 `413`；代码库不存在回 `404`；上游失败回 `502`。
 
 ### 删除会话
 
@@ -144,11 +186,11 @@ Content-Type: application/json
 
 ### 列出变更
 
-`GET /assistant/sessions/{sessionId}/app/changes?app={app}`
+`GET /assistant/sessions/{sessionId}/codebase/changes?codebase={codebase}`
 
 ```json
 {
-  "app": "class-manager",
+  "codebase": "class-manager",
   "changes": [
     {"action": "create", "path": "app.yaml", "size": 820},
     {"action": "create", "path": "index.html", "size": 2100},
@@ -161,13 +203,13 @@ Agent 过期回 `404 not_found` 并清理会话里的 Agent 标识。
 
 ### 写回变更
 
-`POST /assistant/sessions/{sessionId}/app/apply`
+`POST /assistant/sessions/{sessionId}/codebase/apply`
 
-请求体 `{"app":"class-manager"}`；把沙箱变更写回应用草稿（单文件 ≤16 MiB）。响应：
+请求体 `{"codebase":"class-manager"}`；把沙箱变更写回代码库草稿（单文件 ≤16 MiB）。响应：
 
 ```json
 {
-  "app": "class-manager",
+  "codebase": "class-manager",
   "applied": 3,
   "changes": [
     {"action": "create", "path": "app.yaml", "size": 820}
@@ -175,13 +217,13 @@ Agent 过期回 `404 not_found` 并清理会话里的 Agent 标识。
 }
 ```
 
-写回只更新草稿，不自动发布；`app.yaml` 不合法时整次写回失败并回 `422 invalid_manifest`。
+写回只更新代码库草稿，不自动发布；`app.yaml` 不合法时整次写回失败并回 `422 invalid_manifest`。
 
 ## 运行与发布
 
 ### 运行预览
 
-`POST /apps/{app}/run`
+`POST /applications/{app}/run`
 
 响应 `200`：
 
@@ -192,13 +234,13 @@ Agent 过期回 `404 not_found` 并清理会话里的 Agent 标识。
 }
 ```
 
-Provider 通知或校验 Runtime 已可读取该应用草稿；Runtime 不可达回 `502 upstream_unavailable`。运行是幂等的：预览总是读取当前草稿。
+Provider 校验 Runtime 可读取应用绑定代码库的当前草稿；Runtime 不可达回 `502 upstream_unavailable`。运行是幂等的：预览总是读取当前草稿。
 
 ### 发布
 
-`POST /apps/{app}/publish`
+`POST /applications/{app}/publish`
 
-Provider 把当前草稿（含 `app.yaml` 与全部文件）冻结到 `apps/<app>/published/<version>/`，并更新应用的发布指针。响应 `200`：
+Provider 把应用绑定代码库的当前草稿（含 `app.yaml` 与全部文件）冻结到 `applications/<app>/published/<version>/`，并更新应用的发布指针。响应 `200`：
 
 ```json
 {
@@ -211,24 +253,26 @@ Provider 把当前草稿（含 `app.yaml` 与全部文件）冻结到 `apps/<app
 
 - 首次发布前 `status` 为 `draft`；发布后为 `published`；
 - 再次发布生成新版本（`v2`、`v3`…）并切换 Runtime 的访问快照；
-- 草稿缺少 `app.yaml` 或入口 `index.html` 时回 `422 invalid_manifest` / `400 invalid_request`；
+- 代码库草稿缺少 `app.yaml` 时回 `422 invalid_manifest`，缺少入口 `index.html` 时回 `400 invalid_request`；`app.yaml` 的 `name` 与应用 `name` 不一致回 `422 invalid_manifest`；
 - 发布快照不可变；旧版本保留用于回退（MVP 不提供回退接口）。
 
 ## 数据布局
 
 ```text
 <数据根目录或桶>/
-├── apps/<应用>.json                          应用元数据、manifest 与发布指针
-├── apps/<应用>/files/<路径>                   草稿代码与 app.yaml
-├── apps/<应用>/published/<版本>/<路径>         发布快照
-└── assistant/sessions/<会话>.json             会话对应的 pi Agent 与同步状态
+├── codebases/<代码库>.json                       代码库元数据
+├── codebases/<代码库>/files/<路径>                草稿代码与 app.yaml
+├── applications/<应用>.json                       应用元数据、codebase 引用与发布指针
+├── applications/<应用>/published/<版本>/<路径>     发布快照
+├── applications/<应用>/records/<实体>/<记录>.json  记录（Runtime 写入）
+└── assistant/sessions/<会话>.json                 会话对应的 pi Agent 与同步状态
 ```
 
 ## 旧接口（迁移期冻结）
 
 以下接口属于旧「代码库 → 交付物」模型，**不属于 MVP 主链路**，保留只为兼容旧客户端，验收后删除：
 
-- `/metadata`、`/codebases*`、`/contract`、`verification`、`/deliverables*/submit`、`/files*`（旧路径）；
+- `/metadata`、`/contract`、`/codebases/{codebase}/deliverables*`（含 `submit` / `verification`）、旧 `/files*` 路径；
 - 旧 assistant 上下文 `{message, codebase, deliverable}` 与 `deliverable/changes`、`deliverable/apply`。
 
 ## 边界

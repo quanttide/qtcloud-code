@@ -7,8 +7,8 @@
 ## 职责
 
 1. **运行应用**：
-   - `/preview/{app}/...` 运行 Provider 中当前草稿文件；
-   - `/a/{app}/...` 运行已发布快照；
+   - `/preview/{app}/...` 运行应用绑定代码库的当前草稿文件；
+   - `/a/{app}/...` 运行应用已发布快照；
    - 支持 `index.html`、CSS、JS、图片等相对路径资源与 SPA 回退；
    - 响应中带合理的缓存头：预览不缓存，发布静态资源可长缓存。
 2. **manifest 校验**：解析 `app.yaml`，校验实体、字段类型、必填与引用关系，拒绝非法结构。
@@ -43,8 +43,10 @@ MVP 用每个记录一个 JSON 对象，按应用隔离：
 
 ```text
 <数据根目录或桶>/
-└── apps/<app>/records/<entity>/<record-id>.json
+└── applications/<app>/records/<entity>/<record-id>.json
 ```
+
+记录归应用，不归代码库；草稿预览与已发布快照读写同一份记录。
 
 - 记录形状：`{id, ...fields, created_at, updated_at}`；
 - `id` 由 Runtime 生成（例如 `rec-<随机>`），创建时忽略请求体里的 `id`；
@@ -54,11 +56,11 @@ MVP 用每个记录一个 JSON 对象，按应用隔离：
 
 ## 文件服务与快照
 
-- 草稿文件来自 Provider：Runtime 通过 Provider 内部只读接口或共享对象前缀读取 `apps/<app>/files/`；
-- 发布快照来自 `apps/<app>/published/<版本>/`；应用元数据里记录当前发布版本；
-- `/preview/{app}/` 永远读草稿，`/a/{app}/` 永远读当前发布快照；
+- 草稿文件来自 Provider：Runtime 根据应用绑定的 `codebase`，通过 Provider 内部只读接口或共享对象前缀读取 `codebases/<codebase>/files/`；
+- 发布快照来自 `applications/<app>/published/<版本>/`；应用元数据里记录当前发布版本；
+- `/preview/{app}/` 永远读绑定代码库的草稿，`/a/{app}/` 永远读当前发布快照；
 - 路径规范化：拒绝 `..`、反斜杠与空段，避免目录穿越；
-- 入口未指定时依次找 `index.html`；路由找不到物理文件时回退 `index.html`（单页应用）。
+- `app.yaml` 位于代码库根目录（草稿与发布快照同相对路径），入口未指定时依次找 `index.html`；路由找不到物理文件时回退 `index.html`（单页应用）。
 
 ## 表单/表格协议
 
@@ -97,7 +99,7 @@ gofmt -l . && go vet ./... && go test ./...
 
 端到端最小验收：
 
-1. 为 `class-manager` 读取 `manifest` 与草稿文件，`/preview/class-manager/` 可打开；
+1. 为 `class-manager` 读取绑定代码库的 `manifest` 与草稿文件，`/preview/class-manager/` 可打开；
 2. 通过 `/api/class-manager/records/classes` 创建班级，`students` 登记学员时引用存在的 `class_id`，`records` 查询返回结果；
 3. 发布后 `/a/class-manager/` 可被未登录浏览器打开并读写同一记录存储；
 4. 非法 manifest、未知字段、越权访问其他 app 数据均被拒绝。

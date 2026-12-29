@@ -18,18 +18,19 @@ qtcloud-code app publish <app>
 
 | 命令 | 对接接口 | 行为 |
 |:-----|:---------|:-----|
-| `app create` | `POST /apps` | 创建应用元数据，输出应用名与状态 |
-| `app list` | `GET /apps` | 列出应用（名称、标题、状态、访问链接） |
-| `app pull` | `GET /apps/{app}/files*` | 下载 `app.yaml` 与草稿文件到本地目录 |
-| `app push` | `PUT /apps/{app}/files/{path...}` | 上传本地文件与 manifest 到应用草稿 |
-| `app validate` | 本地 manifest + `GET /apps/{app}` | 校验实体/字段/视图与文件清单 |
-| `app run` | `POST /apps/{app}/run` | 触发运行并打印预览链接 |
-| `app publish` | `POST /apps/{app}/publish` | 发布当前草稿并打印访问链接 |
+| `app create` | `POST /applications` | 创建应用（缺省同时创建同名代码库），输出应用名与状态 |
+| `app list` | `GET /applications` | 列出应用（名称、标题、状态、访问链接） |
+| `app pull` | `GET /applications/{app}` + `GET /codebases/{codebase}/files*` | 先读应用绑定的 `codebase`，再下载 `app.yaml` 与草稿文件到本地目录 |
+| `app push` | `PUT /codebases/{codebase}/files/{path...}` | 上传本地文件与 manifest 到绑定代码库的草稿 |
+| `app validate` | 本地 manifest + `GET /applications/{app}` | 校验实体/字段/视图与文件清单 |
+| `app run` | `POST /applications/{app}/run` | 触发运行并打印预览链接 |
+| `app publish` | `POST /applications/{app}/publish` | 发布当前草稿并打印访问链接 |
 
 约定：
 
 - 基址默认 `https://api.quanttide.com/qtcloud-code`，可用 `--base-url` 或环境变量覆盖；
 - 服务间凭据沿用身份云服务令牌（`Authorization: Bearer`，scope `code:provider`）；
+- AI Agent 修改的是应用绑定代码库的草稿；`app` 命令组屏蔽两个概念的差异，需要时可再加 `codebase` 命令组；
 - AI Agent 的典型闭环：`create → pull → 生成/修改 app.yaml 与代码 → validate → push → run`，用户确认后 `publish`；
 - `push` 只写草稿，不发布；`publish` 单独动作，避免 AI 误发布；
 - 错误面向 Agent 可读：保留服务端 `code` 与 `message`，退出码非零；`--json` 输出结构化结果。

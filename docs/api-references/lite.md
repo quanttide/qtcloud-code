@@ -1,6 +1,6 @@
 # lite 页面参考
 
-`src/lite` 是编程云 Lite（Vite + React + TypeScript），线上地址 <https://lite.code.cloud.quanttide.com>。MVP 目标下它是用户的应用工作台：**应用列表 → 应用详情（对话 + 预览 + 发布）**，不向普通用户暴露代码库与交付物。工程实现见 [lite 开发指南](../dev-guide/lite.md)。
+`src/lite` 是编程云 Lite（Vite + React + TypeScript），线上地址 <https://lite.code.cloud.quanttide.com>。MVP 目标下它是用户的应用工作台：**应用列表 → 应用详情（对话 + 预览 + 发布）**，不向普通用户暴露代码库与交付物；代码库只是应用在后台绑定的代码载体。工程实现见 [lite 开发指南](../dev-guide/lite.md)。
 
 > **状态**：当前实现仍是「助手」「代码」两页；下面页面为 MVP 目标面，待页面与接口升级后生效。
 
@@ -54,7 +54,7 @@
 ```
 
 - 卡片展示标题、名称、说明、状态（草稿 / 已发布）、更新时间与访问链接入口；
-- 状态与链接来自 `GET /apps` 返回的 `status` / `access_url`；草稿应用不显示访问链接。
+- 状态与链接来自 `GET /applications` 返回的 `status` / `access_url`；草稿应用不显示访问链接。
 
 ## 创建应用
 
@@ -72,7 +72,7 @@
 ```
 
 1. 校验名称 slug、标题必填与说明可选；
-2. 点「创建」后调 `POST /apps`，随后打开该应用详情并自动发送首条需求到 assistant；
+2. 点「创建」后调 `POST /applications`，随后打开该应用详情并自动发送首条需求到 assistant；
 3. 失败时保留输入并显示可读错误。
 
 ## 应用详情
@@ -98,26 +98,26 @@
 +--------------------------------------------------------------+
 ```
 
-- **对话**：复用现有 assistant SSE 流式消息、会话 ID 与新会话逻辑，请求体为 `{message, app}`；
-- **待写回变更**：回复完成后拉 `GET /assistant/sessions/{sessionId}/app/changes?app=`，确认后 `POST .../app/apply` 写回草稿；写回后刷新预览；
-- **预览**：调用 `POST /apps/{app}/run` 取得 `preview_url`，在 iframe 或新窗口打开 Runtime 多文件预览；
-- **发布**：首次点「发布」调 `POST /apps/{app}/publish`，显示版本与访问链接；再次发布覆盖快照并更新链接指向，旧链接不变；
+- **对话**：复用现有 assistant SSE 流式消息、会话 ID 与新会话逻辑；应用详情已带 `codebase`，请求体为 `{message, codebase}`；
+- **待写回变更**：回复完成后拉 `GET /assistant/sessions/{sessionId}/codebase/changes?codebase=`，确认后 `POST .../codebase/apply` 写回代码库草稿；写回后刷新预览；
+- **预览**：调用 `POST /applications/{app}/run` 取得 `preview_url`，在 iframe 或新窗口打开 Runtime 多文件预览；
+- **发布**：首次点「发布」调 `POST /applications/{app}/publish`，显示版本与访问链接；再次发布覆盖快照并更新链接指向，旧链接不变；
 - **返回**：回到应用列表，保留草稿与发布状态。
 
 ## 消费的接口
 
 | 动作 | 接口 |
 |:-----|:-----|
-| 列应用 | `GET /apps` |
-| 创建应用 | `POST /apps` |
-| 读取应用 | `GET /apps/{app}` |
-| 读文件（调试） | `GET /apps/{app}/files/{path}` |
+| 列应用 | `GET /applications` |
+| 创建应用 | `POST /applications` |
+| 读取应用 | `GET /applications/{app}` |
+| 读文件（调试） | `GET /codebases/{codebase}/files/{path}` |
 | 发送消息 | `POST /assistant/sessions/{sessionId}/messages` |
-| 列出变更 | `GET /assistant/sessions/{sessionId}/app/changes?app=` |
-| 应用修改 | `POST /assistant/sessions/{sessionId}/app/apply` |
+| 列出变更 | `GET /assistant/sessions/{sessionId}/codebase/changes?codebase=` |
+| 应用修改 | `POST /assistant/sessions/{sessionId}/codebase/apply` |
 | 释放会话 | `DELETE /assistant/sessions/{sessionId}` |
-| 运行预览 | `POST /apps/{app}/run` |
-| 发布 | `POST /apps/{app}/publish` |
+| 运行预览 | `POST /applications/{app}/run` |
+| 发布 | `POST /applications/{app}/publish` |
 
 接口语义见 [provider 接口参考](provider.md) 与 [runtime 接口参考](runtime.md)。
 

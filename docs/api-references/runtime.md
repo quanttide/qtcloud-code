@@ -1,6 +1,6 @@
 # runtime 接口参考
 
-`src/runtime` 是编程云 MVP 的最小运行环境：运行应用草稿/发布快照、读取 `app.yaml` 结构声明、提供记录 CRUD 与表单/表格能力。**不依赖办公云**，记录存储与视图渲染都在编程云内部完成。
+`src/runtime` 是编程云 MVP 的最小运行环境：运行应用草稿/发布快照、读取 `app.yaml` 结构声明、提供记录 CRUD 与表单/表格能力。草稿文件来自应用绑定的代码库，发布快照与记录归应用。**不依赖办公云**，记录存储与视图渲染都在编程云内部完成。
 
 > **状态**：MVP 目标接口，尚未实现。开发说明见 [runtime 开发指南](../dev-guide/runtime.md)。
 
@@ -17,9 +17,11 @@
 
 | 方法 | 路径 | 说明 |
 |:-----|:-----|:-----|
-| GET | `/preview/{app}/...` | 运行当前草稿（代码与 `app.yaml`） |
+| GET | `/preview/{app}/...` | 运行应用绑定代码库的当前草稿（代码与 `app.yaml`） |
 | GET | `/a/{app}/...` | 运行当前发布快照；`/a/{app}/` 返回入口 |
 | GET | `/api/{app}/schema` | 返回应用 manifest（结构声明） |
+
+记录存储位于 `applications/<app>/records/<entity>/<id>.json`，按应用隔离；草稿预览与发布快照读写同一份记录。
 | GET | `/api/{app}/records/{entity}` | 查询记录列表 |
 | POST | `/api/{app}/records/{entity}` | 创建记录 |
 | GET | `/api/{app}/records/{entity}/{id}` | 读取单条记录 |
@@ -31,7 +33,7 @@
 
 ## app.yaml（manifest）
 
-`app.yaml` 是应用结构正本，放在应用根目录。示例（班级管理应用）：
+`app.yaml` 是应用结构正本，放在应用绑定代码库的根目录（草稿与发布快照同相对路径）。示例（班级管理应用）：
 
 ```yaml
 name: class-manager
@@ -80,7 +82,7 @@ views:
 
 | 字段 | 说明 |
 |:-----|:-----|
-| `name` | 应用标识，与 Provider 的 app name 一致 |
+| `name` | 应用标识，与 Provider 的 application name 一致 |
 | `title` | 展示标题 |
 | `entities` | 实体集合，键为实体 slug（`^[a-z][a-z0-9-]*$`） |
 | `entities.<slug>.title` | 展示名 |

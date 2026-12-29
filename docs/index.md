@@ -7,7 +7,7 @@
    │
 Lite / CLI / Studio（调试）
    │
-Provider：应用、代码、结构声明、发布快照、assistant 会话
+Provider：代码库（源码与 app.yaml）、应用（运行、发布与记录归属）、发布快照、assistant 会话
    │
 Runtime：运行应用 + 最小表单/表格 + 记录存储
 ```
@@ -28,7 +28,7 @@ Runtime：运行应用 + 最小表单/表格 + 记录存储
 
 | 端位 | 目录 | 角色 |
 |:-----|:-----|:-----|
-| provider | `src/provider` | 保存应用及其代码/结构声明/发布快照，承接 assistant 会话与发布动作 |
+| provider | `src/provider` | 保存代码库（代码与结构声明）与应用（引用、发布快照），承接 assistant 会话与发布动作 |
 | runtime | `src/runtime`（新增） | 运行草稿与发布快照，提供最小表单/表格与记录 CRUD |
 | lite | `src/lite` | 用户入口：应用列表 → 应用详情（对话 + 预览 + 发布） |
 | cli | `src/cli` | AI Agent 入口：创建、拉取、修改、校验、运行、发布应用 |
@@ -37,7 +37,7 @@ Runtime：运行应用 + 最小表单/表格 + 记录存储
 
 ## 文档导航
 
-- [介绍](intro/index.md)：为什么压缩到三个核心功能，以及自包含的最小结构。
+- [介绍](intro/index.md)：为什么压缩到三个核心功能，以及代码库与应用两个基本概念。
 - [用户指南](user-guide/index.md)：创建、修改、运行、发布一个班级管理应用。
 - [开发指南](dev-guide/index.md)：升级边界、端位工程与迁移说明。
   - [provider](dev-guide/provider.md)、[runtime](dev-guide/runtime.md)、[lite](dev-guide/lite.md)、[cli](dev-guide/cli.md)、[studio](dev-guide/studio.md)、[site](dev-guide/site.md)
