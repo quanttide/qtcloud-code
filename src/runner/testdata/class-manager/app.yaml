@@ -1,0 +1,50 @@
+name: class-manager
+title: 班级管理
+
+entities:
+  classes:
+    title: 班级
+    fields:
+      name: {type: string, required: true}
+      grade: {type: string}
+      note: {type: text}
+  students:
+    title: 学员
+    fields:
+      name: {type: string, required: true}
+      class_id: {type: reference, target: classes, required: true}
+      phone: {type: string}
+  records:
+    title: 登记记录
+    fields:
+      student_id: {type: reference, target: students, required: true}
+      class_id: {type: reference, target: classes}
+      recorded_at: {type: date, required: true}
+      content: {type: text}
+
+views:
+  - id: classes-table
+    title: 班级列表
+    type: table
+    entity: classes
+    columns: [name, grade, note]
+  - id: class-form
+    title: 新建班级
+    type: form
+    entity: classes
+    fields: [name, grade, note]
+  - id: student-form
+    title: 登记学员
+    type: form
+    entity: students
+    fields: [name, class_id, phone]
+  - id: students-table
+    title: 学员列表
+    type: table
+    entity: students
+    columns: [name, class_id, phone]
+  - id: records-table
+    title: 查询记录
+    type: table
+    entity: records
+    columns: [student_id, class_id, recorded_at, content]

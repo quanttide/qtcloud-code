@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.1.0-alpha.3] - 2026-12-29
+
+### Added
+
+- 薄 JS SDK：`GET /preview|a/{app}/__sdk.js`，提供 `window.qtcloudCode.schema / records(entity) / renderForm / renderTable`，只请求同源 `/api/{app}/...` 并按来源带 `source=draft|published`，不持有管理凭据
+- 标准视图页面：`GET /preview|a/{app}/__views/{view}`，按 manifest 的 `views` 渲染表单/表格并调用记录 API；非法 manifest 回 `422 invalid_manifest`
+- `internal/store` 新增 OSS 驱动（`QTCLOUD_CODE_STORE_DRIVER=oss`、`QTCLOUD_CODE_STORE_PATH=<桶>`、`QTCLOUD_CODE_OSS_*`），记录仍落 `applications/<app>/records/<entity>/<id>.json` 并按应用隔离
+- `testdata/class-manager` 样例（`app.yaml` + `index.html`）与端到端测试：预览打开页面、SDK 与标准视图、建班级/登记学员/创建并查询记录、发布快照访问、草稿与发布共享同一记录存储、重建处理器后记录持久化
+- `Dockerfile`（多阶段静态编译；FC/桶/域名/CI 部署配置待用户确认后补）
+
 ## [0.1.0-alpha.2] - 2026-12-29
 
 ### Added

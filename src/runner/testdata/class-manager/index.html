@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>班级管理</title>
+<style>
+body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #1f2328; }
+section { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid #d0d7de; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #d0d7de; padding: 0.4rem 0.6rem; text-align: left; }
+th { background: #f6f8fa; }
+label { display: block; margin: 0.6rem 0; }
+label span { display: block; margin-bottom: 0.2rem; }
+input, textarea { width: 100%; max-width: 28rem; padding: 0.3rem; }
+button { padding: 0.4rem 0.9rem; }
+.qtcloud-message { color: #57606a; }
+</style>
+</head>
+<body>
+<h1>班级管理</h1>
+<section>
+  <h2>新建班级</h2>
+  <div id="class-form"></div>
+</section>
+<section>
+  <h2>登记学员</h2>
+  <div id="student-form"></div>
+</section>
+<section>
+  <h2>班级列表</h2>
+  <div id="classes-table"></div>
+</section>
+<section>
+  <h2>学员列表</h2>
+  <div id="students-table"></div>
+</section>
+<section>
+  <h2>登记记录</h2>
+  <div id="records-table"></div>
+</section>
+<script src="__sdk.js"></script>
+<script>
+  var sdk = window.qtcloudCode;
+  var reload = function () {
+    sdk.renderTable("classes-table", document.getElementById("classes-table"));
+    sdk.renderTable("students-table", document.getElementById("students-table"));
+    sdk.renderTable("records-table", document.getElementById("records-table"));
+  };
+  sdk.renderForm("class-form", document.getElementById("class-form"), { onSubmitted: reload });
+  sdk.renderForm("student-form", document.getElementById("student-form"), { onSubmitted: reload });
+  reload();
+</script>
+</body>
+</html>

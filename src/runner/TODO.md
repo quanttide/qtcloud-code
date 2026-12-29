@@ -4,8 +4,8 @@
 
 ## 当前基线
 
-- 版本：`0.1.0-alpha.2`（`src/runner/CHANGELOG.md` 定版；尚未打 tag，部署与 CI 在 alpha.3）；无版本字段。
-- 已有：Go 工程骨架、`/healthz`、Provider 只读内容来源（`internal/provider`）、`/preview/{app}/...` 与 `/a/{app}/...` 静态服务与内容交付协议、`app.yaml` manifest 解析校验（`internal/manifest`）、`/api/{app}/schema`、记录存储（file 驱动）与记录 CRUD API。
+- 版本：`0.1.0-alpha.3`（`src/runner/CHANGELOG.md` 定版；尚未打 tag、未部署）；无版本字段。
+- 已有：Go 工程骨架、`/healthz`、Provider 只读内容来源（`internal/provider`）、`/preview/{app}/...` 与 `/a/{app}/...` 静态服务与内容交付协议、`app.yaml` manifest 解析校验（`internal/manifest`）、`/api/{app}/schema`、记录存储（file / OSS）与记录 CRUD API、薄 JS SDK（`__sdk.js`）与标准视图页面（`__views/{view}`）、`testdata/class-manager` 样例与端到端测试、`Dockerfile`。
 - 依赖：Provider 只读内容来源（草稿 `codebases/<codebase>/files/`、发布快照 `applications/<app>/published/<version>/`）与 `manifest`。
 
 ## 目标契约
@@ -35,10 +35,10 @@
 
 ### `v0.1.0-alpha.3`：视图与端到端
 
-- [ ] 表单/表格视图协议与 `/preview/{app}/__sdk.js` 薄 SDK
-- [ ] `testdata/` 班级管理样例（manifest + 页面）与端到端：预览建班级/登记学员/查询记录、发布后访问与持久化
-- [ ] 配置与部署：镜像、FC/桶/域名与 CI 工作流（发布需用户发令）
-- [ ] 闸门：`cd src/runner && gofmt -l . && go vet ./... && go test ./...`
+- [x] 表单/表格视图协议与 `/preview|a/{app}/__sdk.js` 薄 SDK
+- [x] `testdata/` 班级管理样例（manifest + 页面）与端到端：预览建班级/登记学员/查询记录、发布后访问与持久化
+- [ ] 配置与部署：镜像与存储驱动已备（`Dockerfile`、OSS 记录存储）；FC/私有桶/访问域名与 CI 工作流待用户确认域名与资源后补（发布需用户发令）
+- [x] 闸门：`cd src/runner && gofmt -l . && go vet ./... && go test ./...`
 
 ### 后续（`v0.2.0` 候选，需用户发令）
 

@@ -6,11 +6,12 @@
 //	GET /a/{app}/...         运行应用当前发布快照
 //	GET /api/{app}/schema    返回 app.yaml manifest
 //	*   /api/{app}/records/...  记录 CRUD（按应用隔离）
+//	GET /preview|a/{app}/__sdk.js         薄 JS SDK
+//	GET /preview|a/{app}/__views/{view}   标准表单/表格视图页面
 //	GET /healthz             健康检查（公开）
 //
 // 内容来自 Provider 内部只读接口（QTCLOUD_CODE_PROVIDER_BASE_URL 与
 // QTCLOUD_CODE_PROVIDER_TOKEN）；记录落在 QTCLOUD_CODE_STORE_PATH（file 驱动）。
-// 视图与薄 SDK 在 v0.1.0-alpha.3 加入。
 package main
 
 import (
@@ -25,6 +26,7 @@ import (
 	"github.com/quanttide/qtcloud-code-runner/internal/records"
 	"github.com/quanttide/qtcloud-code-runner/internal/static"
 	"github.com/quanttide/qtcloud-code-runner/internal/store"
+	"github.com/quanttide/qtcloud-code-runner/internal/views"
 )
 
 func env(key, fallback string) string {
@@ -60,11 +62,17 @@ func main() {
 		},
 	})
 	driver := env("QTCLOUD_CODE_STORE_DRIVER", "file")
-	if !strings.EqualFold(driver, "file") {
-		log.Fatalf("QTCLOUD_CODE_STORE_DRIVER=%s 暂不支持（当前仅支持 file）", driver)
+	dataPath := os.Getenv("QTCLOUD_CODE_STORE_PATH")
+	if dataPath == "" && strings.EqualFold(driver, "file") {
+		dataPath = "data"
 	}
-	dataPath := env("QTCLOUD_CODE_STORE_PATH", "data")
-	recordStore, err := store.NewFile(dataPath)
+	recordStore, err := store.New(store.Config{
+		Driver:          driver,
+		Path:            dataPath,
+		Endpoint:        env("QTCLOUD_CODE_OSS_ENDPOINT", "oss-cn-hangzhou.aliyuncs.com"),
+		AccessKeyID:     os.Getenv("QTCLOUD_CODE_OSS_ACCESS_KEY_ID"),
+		AccessKeySecret: os.Getenv("QTCLOUD_CODE_OSS_ACCESS_KEY_SECRET"),
+	})
 	if err != nil {
 		log.Fatalf("store: %v", err)
 	}
@@ -77,6 +85,7 @@ func main() {
 	})
 	static.NewHandler(source).Register(mux)
 	records.NewHandler(source, recordStore).Register(mux)
+	views.NewHandler(source).Register(mux)
 
 	log.Printf("qtcloud-code-runner starting on %s (provider=%s store=%s:%s)", addr, baseURL, driver, dataPath)
 	if err := http.ListenAndServe(addr, mux); err != nil {

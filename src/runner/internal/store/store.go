@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strings"
 	"sync"
 )
 
@@ -32,6 +33,51 @@ type RecordStore interface {
 	GetRecord(app, entity, id string) (Record, error)
 	PutRecord(app, entity, id string, rec Record) error
 	DeleteRecord(app, entity, id string) error
+}
+
+// Config 是记录存储配置。
+type Config struct {
+	Driver          string
+	Path            string
+	Endpoint        string
+	AccessKeyID     string
+	AccessKeySecret string
+}
+
+// New 按驱动构造记录存储（file 为本地目录，oss 为阿里云 OSS 桶）。
+func New(cfg Config) (RecordStore, error) {
+	switch strings.ToLower(strings.TrimSpace(cfg.Driver)) {
+	case "", "file":
+		if strings.TrimSpace(cfg.Path) == "" {
+			cfg.Path = "data"
+		}
+		return NewFile(cfg.Path)
+	case "oss":
+		return NewOSS(cfg)
+	default:
+		return nil, fmt.Errorf("store: 未知驱动 %q", cfg.Driver)
+	}
+}
+
+func validateComponent(value string) error {
+	if !componentPattern.MatchString(value) {
+		return errors.New("store: 非法路径组件")
+	}
+	return nil
+}
+
+func validateEntity(app, entity string) error {
+	if err := validateComponent(app); err != nil {
+		return err
+	}
+	return validateComponent(entity)
+}
+
+func validateRecordID(id string) error {
+	if !componentPattern.MatchString(id) {
+		return errors.New("store: 非法记录标识")
+	}
+	return nil
 }
 
 // FileStore 把记录映射到本地目录。
@@ -52,15 +98,15 @@ func NewFile(root string) (*FileStore, error) {
 }
 
 func (s *FileStore) entityDir(app, entity string) (string, error) {
-	if !componentPattern.MatchString(app) || !componentPattern.MatchString(entity) {
-		return "", fmt.Errorf("store: 非法路径组件")
+	if err := validateEntity(app, entity); err != nil {
+		return "", err
 	}
 	return filepath.Join(s.root, "applications", app, "records", entity), nil
 }
 
 func (s *FileStore) recordPath(app, entity, id string) (string, error) {
-	if !componentPattern.MatchString(id) {
-		return "", fmt.Errorf("store: 非法记录标识")
+	if err := validateRecordID(id); err != nil {
+		return "", err
 	}
 	dir, err := s.entityDir(app, entity)
 	if err != nil {
