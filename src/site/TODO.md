@@ -4,8 +4,8 @@
 
 ## 当前基线
 
-- 无版本字段；当前 Unreleased，无 tag。
-- 已有旧六项能力文案与 `manifests/terraform/site.tf`、`deploy-site.yml` 部署链路。
+- 无版本字段（CHANGELOG 定版 `0.1.0-alpha.1`）；无 tag（待发布）。
+- 已有三核心功能文案、底层说明与入口链接；`manifests/terraform/site.tf`、`deploy-site.yml` 部署链路。
 
 ## 目标内容结构（`v0.1.0-alpha.1`）
 
@@ -18,10 +18,10 @@
 
 ### `v0.1.0-alpha.1`：MVP 文案改版
 
-- [ ] 首屏定位、三个核心功能与底层说明改版
-- [ ] 开始入口改 Lite / CLI / 文档链接；移除旧六项能力文案
-- [ ] 文案与 `docs/intro/index.md` 核对一致（代码库/应用两概念、Runner、不依赖办公云）
-- [ ] 闸门：`cd src/site && npm ci && npm run lint && npm run build`
+- [x] 首屏定位、三个核心功能与底层说明改版
+- [x] 开始入口改 Lite / CLI / 文档链接；移除旧六项能力文案
+- [x] 文案与 `docs/intro/index.md` 核对一致（代码库/应用两概念、Runner、不依赖办公云）
+- [x] 闸门：`cd src/site && npm run lint && npm run build`
 
 ### 发布与收口
 

@@ -22,6 +22,12 @@
   color: var(--ink);
 }
 
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
 .cta {
   display: inline-block;
   background: var(--accent);
@@ -29,6 +35,12 @@
   border-radius: 0.45rem;
   padding: 0.55rem 1.1rem;
   font-size: 0.95rem;
+}
+
+.cta--secondary {
+  background: var(--card);
+  color: var(--accent);
+  border: 1px solid var(--accent);
 }
 
 section {
@@ -40,10 +52,10 @@ section h2 {
   margin: 0 0 0.8rem;
 }
 
-.pain p {
+.sectionLead {
   line-height: 1.85;
   color: var(--ink-soft);
-  margin: 0 0 0.7rem;
+  margin: 0 0 0.9rem;
 }
 
 .grid {
@@ -54,6 +66,10 @@ section h2 {
 @media (min-width: 40rem) {
   .grid.two {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .grid.three {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 

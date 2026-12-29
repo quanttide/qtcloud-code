@@ -15,7 +15,7 @@
 | lite | 无版本字段（CHANGELOG 定版 `0.1.0-alpha.10`） | `lite/v0.1.0-alpha.8`（新版本未发 tag） | 应用工作台：应用列表、创建（含首条需求）、详情（对话写回 + Runner iframe 预览 + 发布链接）、身份云登录 |
 | studio | `pubspec.yaml` = `0.1.0-alpha.4` | `studio/v0.1.0-alpha.3`（新版本未发 tag） | 侧边导航「预览」「架构」、身份云登录、架构图、应用级预览（`preview_url` iframe + 状态/访问链接） |
 | cli | `Cargo.toml` = `0.4.0-alpha.5` | `cli/v0.4.0-alpha.2`（新版本未发 tag） | `app create/list/pull/push/validate/run/publish`；audit / review / reflect / assess / scaffold / refactor / contract |
-| site | 无版本字段 | 无 | 旧六项能力介绍页（静态部署链路已有） |
+| site | 无版本字段（CHANGELOG 定版 `0.1.0-alpha.1`） | 无 | 三核心功能与底层说明介绍页（Lite / CLI / 文档入口）；静态部署链路已有 |
 | runner | 无版本字段（CHANGELOG 定版） | 无（部署时打 tag） | `src/runner`：`v0.1.0-alpha.3` 静态服务、manifest 校验、`/api/{app}/schema`、记录存储（file/OSS）与 CRUD、薄 SDK 与标准视图、班级管理端到端 |
 
 线上事实：provider、lite、studio、site 已有预发布部署链路（`deploy-provider.yml`、`deploy-lite.yml`、`release-studio.yml`、`deploy-site.yml`）；runner 尚未建仓/建桶/建域名。

@@ -44,7 +44,7 @@ MVP 明确不做：独立低代码编辑器、组件市场、工作流引擎、�
 - lite `0.1.0-alpha.10`（应用工作台：列表/创建/详情；最新 tag 仍为 `lite/v0.1.0-alpha.8`）
 - studio `0.1.0-alpha.4`（侧边导航「预览」「架构」、身份云登录与应用级预览；最新 tag 仍为 `studio/v0.1.0-alpha.3`）
 - cli `0.4.0-alpha.5`（含 `app` 命令组；最新 tag 仍为 `cli/v0.4.0-alpha.2`）
-- site 未发布（旧六项能力介绍页）
+- site 未发布（`0.1.0-alpha.1` 三核心功能介绍页已改版，未发 tag）
 - runner 已建 `src/runner`（`v0.1.0-alpha.3` 静态服务、manifest、记录 API、SDK/视图与端到端，尚未部署）
 
 ### 正式版目标序列
