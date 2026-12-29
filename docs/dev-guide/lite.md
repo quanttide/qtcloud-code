@@ -1,64 +1,56 @@
 # lite 开发指南
 
-`src/lite` 是编程云 Lite（Vite + React + TypeScript）：面向日常使用的轻量客户端，只有「助手」与「代码」两页。页面参考见 [lite 页面参考](../api-references/lite.md)。
+`src/lite` 是编程云 Lite（Vite + React + TypeScript）。MVP 目标下，它是用户的应用工作台：**应用列表 → 应用详情（对话 + 预览 + 发布）**。页面参考见 [lite 页面参考](../api-references/lite.md)。
 
-## 定位与边界
+> **迁移状态**：当前实现仍是「助手」「代码」两页，按代码库/交付物/文件浏览并用单文件 `srcdoc` 预览。升级时保留 assistant SSE 解析与 iframe 预览，改为面向应用的页面与接口。
 
-- 用身份云账号登录，请求带 `Authorization: Bearer <访问令牌>`；顶部只配置服务地址；
-- 助手页带代码库/交付物上下文调用 assistant SSE 会话，查看并确认写回交付物变更；
-- 代码页按代码库 → 交付物 → 文件浏览，HTML 用 iframe（`srcdoc` + `sandbox="allow-scripts"`）渲染，其余文件按文本展示；
-- 不做代码编辑表单、提交装配与登录注册；不直连 OSS；凭据不进入 URL；
-- 原根路径系统架构图已迁到 Studio 的「架构」页，旧 `#preview` 预览页已下线并入「代码」页。
+## 目标定位
 
-## 页面与路由
+- 普通用户只看到「应用」：新建应用、继续对话修改、预览、发布拿链接；
+- 不暴露代码库、交付物、文件树、契约、校验结果等开发者概念；
+- 保留身份云账号登录（`react-quanttide-auth` / `quanttide-auth`），请求带 `Authorization: Bearer`；
+- 令牌由身份云客户端管理；本地只保存服务地址（键 `qtcloud-code-lite.connection`）。
 
-- `src/App.tsx`：外壳与状态。两个一级按钮「助手」「代码」；hash 路由 `#assistant`（默认）与 `#code`；顶部「连接配置」输入服务地址并保存；登录区未登录时输入身份云账号/密码，已登录显示昵称或用户名与「退出登录」。
-- 登录使用 `react-quanttide-auth` 的 `useAuth`：`auth.login(username, password)` 换取令牌，`auth.token` 供接口客户端使用，`auth.logout()` 退出。
-- 服务地址本地键 `qtcloud-code-lite.connection`（`saveConfig` 只保存 `baseUrl`）；令牌由身份云客户端保存（`quanttide-auth-jwt`）。
+## 目标页面
 
-## 接口客户端
+### 应用列表
 
-`src/api/codeClient.ts` 收敛所有 provider 请求：
+- 进入默认页，列出当前账号可见的应用（`GET /apps`）；
+- 空态显示引导与「创建应用」按钮；
+- 每张卡片显示标题、说明、状态（草稿 / 已发布）与最近更新时间；有访问链接时提供打开入口；
+- 支持从卡片直接进入应用详情。
 
-| 动作 | 接口 |
-|:-----|:-----|
-| 列代码库 | `GET /codebases` |
-| 列交付物 | `GET /codebases/{codebase}/deliverables` |
-| 列文件 | `GET /codebases/{codebase}/deliverables/{deliverable}/files` |
-| 读文件 | `GET /codebases/{codebase}/deliverables/{deliverable}/files/{path}` |
-| 发送消息 | `POST /assistant/sessions/{sessionId}/messages`（SSE） |
-| 查变更 | `GET /assistant/sessions/{sessionId}/deliverable/changes?codebase=&deliverable=` |
-| 写回 | `POST /assistant/sessions/{sessionId}/deliverable/apply` |
-| 释放会话 | `DELETE /assistant/sessions/{sessionId}` |
+### 创建应用
 
-- 基址默认 `https://api.quanttide.com/qtcloud-code`，`normalizeBaseUrl` 去尾斜杠；
-- 请求头带 `Accept` 与 `Authorization: Bearer ${token}`；
-- 错误统一为 `ApiError`（`status`、`code`、`message`），SSE `event: error` 也转为 `ApiError`；
-- SSE 解析按空行切块，取 `event` 与多行 `data:`；支持 `token` 事件的 `text`（或 `delta` / `content` / `message` / `output`），`done` 结束；有 `ReadableStream` 时逐块读取，否则回退整体文本解析；
-- `newSessionId()` 生成 `s` + 时间 base36 + 随机串，满足服务端 `^[A-Za-z0-9][A-Za-z0-9_-]*$`。
+- 输入名称（slug，小写字母/数字/连字符）、标题、可选说明与需求描述；
+- 调 `POST /apps` 创建应用，再通过 assistant 会话发送首条需求消息；
+- 第一轮生成完成后自动进入预览；失败保留输入并显示可理解的错误。
 
-## 助手页
+### 应用详情
 
-`src/pages/AssistantPage.tsx`：
+三块内容：
 
-- 进入或配置变化时拉代码库，默认选中第一个代码库与第一个交付物；支持选「不指定」；
-- 发送消息时把当前代码库/交付物写入请求体，文本逐段追加到当前助手消息；发送中禁用发送按钮；
-- 发送完成后若两侧都已选，自动拉一次变更；也可手动点「检查变更」；
-- 待写回变更按新增/修改/删除列出，点「应用到交付物」调用 apply 并清空列表、显示已写回数量；
-- 「新会话」释放旧会话（失败不阻塞）并清空消息、变更与提示；
-- 空态文案指向输入框；聊天区自动滚动到底部。
+1. **对话区**：复用现有 `AssistantPage` 的流式消息、会话标识与新会话逻辑，请求体改为 `{message, app}`；回复结束后拉 `app/changes`，展示待写回变更，确认后调 `app/apply` 写回草稿；
+2. **预览区**：读取 `preview_url`，渲染当前草稿；优先嵌入 Runtime 多文件预览（iframe），不再只限单文件 `srcdoc`；
+3. **发布区**：显示发布状态与访问链接；点「发布」调 `POST /apps/{app}/publish`，成功后展示/复制链接；再次发布覆盖快照并更新链接指向。
 
-## 代码页
+## 复用与改造现有代码
 
-`src/pages/CodePage.tsx`：
+| 现有文件 | 迁移做法 |
+|:---------|:---------|
+| `src/App.tsx` | 从「助手 / 代码」导航改为应用列表与应用详情路由；保留连接配置与身份云登录区 |
+| `src/pages/AssistantPage.tsx` | 改造成应用详情里的对话组件；上下文从 `codebase/deliverable` 改为 `app`；消息、变更、写回、新会话逻辑可复用 |
+| `src/pages/CodePage.tsx` | 不再进入 MVP 主流程；可折叠为应用详情里的「代码」调试抽屉或删除 |
+| `src/api/codeClient.ts` | 保留请求封装、`ApiError`、SSE 解析；接口改为 `/apps*`、`/assistant/sessions/{id}/app/*`、`run`、`publish` |
+| 旧架构图/文件预览 | 架构图已移到 Studio；文件列表不再作为一级页面 |
 
-- 进入或配置变化时按 `listCodebases → listDeliverables → listFiles → fetchFileText` 链式加载并默认选中第一项；
-- 切换代码库会重置交付物与文件；切换交付物会重载文件；切换文件重读正文；
-- HTML 文件（`.html` / `.htm`）放入 `iframe` 的 `srcdoc`，`sandbox="allow-scripts"`；其他文件放入 `<pre>`；
-- 「刷新」重新走整条加载链；
-- 当前单文件 HTML 预览，跨文件相对资源留待 provider 预览增强。
+## SSE 与错误
 
-## 测试
+- 沿用现有 SSE 解析：按空行切块，读取 `event` 与 `data`，支持 `token` 文本与 `done` 结束；`event: error` 转为可读错误；
+- 常见提示：未登录跳转登录；`401` 提示重新登录；`404` 提示应用不存在；`409`（发布冲突/旧状态）提示刷新重试；`422`（manifest 校验失败）展示具体结构错误；
+- 不把 HTTP 状态码与堆栈直接展示给普通用户。
+
+## 校验
 
 ```bash
 cd src/lite
@@ -66,13 +58,9 @@ npm ci
 npm test && npm run lint && npm run build
 ```
 
-- `src/App.test.tsx`：导航切换与连接配置保存；
-- `src/pages/AssistantPage.test.tsx`：mock fetch 走通代码库/交付物加载、SSE 流式回复、变更检查与写回；
-- `src/pages/CodePage.test.tsx`：mock fetch 走通三级选择、HTML iframe 渲染与文本展示；
-- 测试环境 `jsdom`（`vitest.config.ts`），静态检查 `oxlint`。
+现有测试覆盖导航与连接配置、assistant 流式与写回、代码浏览与 iframe；升级后改为覆盖：应用列表、创建应用、应用详情对话写回、预览地址展示、发布并展示链接。
 
 ## 构建与部署
 
-- 产物 `dist/` 不入库，由 `.github/workflows/deploy-lite.yml` 在推 `lite/*` tag 时 `npm ci && npm test && npm run build`，上传 OSS 桶 `qtcloud-code-lite`（产物长缓存、入口 no-cache）并刷新 CDN；
-- 域名 `lite.code.cloud.quanttide.com`，基础设施见 `manifests/terraform/lite.tf`；
-- 访问凭据走身份云登录，令牌由身份云客户端管理；连接配置只存服务地址。
+- 产物 `dist/` 不入库，`.github/workflows/deploy-lite.yml` 在 `lite/*` tag 时构建、测试并上传 OSS 桶 `qtcloud-code-lite`，刷新 CDN；
+- 域名 `lite.code.cloud.quanttide.com`，基础设施见 `manifests/terraform/lite.tf`。

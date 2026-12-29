@@ -1,56 +1,65 @@
 # cli 开发指南
 
-`src/cli` 是编程云命令行（Rust，包名 `qtcloud-code-cli`，二进制 `qtcloud-code`）：**AI 编码交付的约束器**——约束 AI 交付的代码、测试、文档三者对齐且质量达标。
+`src/cli` 是编程云命令行（Rust，包名 `qtcloud-code-cli`，二进制 `qtcloud-code`）。MVP 目标下，它的主职责是**供 AI Agent 创建、修改、运行和发布应用**；原有 audit / review / reflect / assess 等质量工具保留为开发辅助，不占 MVP 主链路。
 
-完整架构与各子命令细节在 `src/cli/docs/dev-guide/`（入口 [index.md](../../src/cli/docs/dev-guide/index.md)），本页给仓库级摘要。
+> **迁移状态**：当前 CLI 只有质量分析与取证命令；`app` 命令组是 MVP 目标面，待实现。
 
-## 定位与边界
+## 目标命令组：app
 
-```text
-约束（契约定义）──→ AI 生成（代码 + 测试 + 文档）──→ audit + review 校验
-     ↑                                                  │
-     └────────── 问题清单反馈 → AI 直接修正 ─────────────┘
+```bash
+qtcloud-code app create <name> --title "班级管理" [--description "..."]
+qtcloud-code app list
+qtcloud-code app pull <app> <dir>
+qtcloud-code app push <app> <dir>
+qtcloud-code app validate <app> [<dir>]
+qtcloud-code app run <app>
+qtcloud-code app publish <app>
 ```
 
-- 只读安全：`audit`、`review`、`reflect` 不修改代码文件；`refactor rename` 默认写入，支持 `--dry-run` 预览；
-- 证据主线：证据（`AuditEvidence`）与发现（`AuditFinding`）分层；`reflect` 取证，`review` 规则命中/语义 finding，`assess` 只递事实骨架不判定；
-- 不依赖 LLM 也能运行：`review --mode lint` 仅规则引擎；未配置 LLM 时自动回退 lint；
-- 不做 git、不做构建发布：发布事实归 qtcloud-devops。
+| 命令 | 对接接口 | 行为 |
+|:-----|:---------|:-----|
+| `app create` | `POST /apps` | 创建应用元数据，输出应用名与状态 |
+| `app list` | `GET /apps` | 列出应用（名称、标题、状态、访问链接） |
+| `app pull` | `GET /apps/{app}/files*` | 下载 `app.yaml` 与草稿文件到本地目录 |
+| `app push` | `PUT /apps/{app}/files/{path...}` | 上传本地文件与 manifest 到应用草稿 |
+| `app validate` | 本地 manifest + `GET /apps/{app}` | 校验实体/字段/视图与文件清单 |
+| `app run` | `POST /apps/{app}/run` | 触发运行并打印预览链接 |
+| `app publish` | `POST /apps/{app}/publish` | 发布当前草稿并打印访问链接 |
 
-## 命令面
+约定：
+
+- 基址默认 `https://api.quanttide.com/qtcloud-code`，可用 `--base-url` 或环境变量覆盖；
+- 服务间凭据沿用身份云服务令牌（`Authorization: Bearer`，scope `code:provider`）；
+- AI Agent 的典型闭环：`create → pull → 生成/修改 app.yaml 与代码 → validate → push → run`，用户确认后 `publish`；
+- `push` 只写草稿，不发布；`publish` 单独动作，避免 AI 误发布；
+- 错误面向 Agent 可读：保留服务端 `code` 与 `message`，退出码非零；`--json` 输出结构化结果。
+
+## 保留的辅助命令
 
 | 命令 | 作用 |
 |:-----|:-----|
-| `audit` | 代码 ↔ 测试 ↔ 文档三角对齐，退出码 0/1 可入 CI，`--json` 输出结构化问题清单 |
-| `review` | 质量审查：规则引擎 + LLM（`--mode lint/llm/deep`），支持 `--format json`、`--rules`、`--status` |
-| `reflect` | 定向取证：`slice`（反向追溯）、`trace`（变量数据流）、`graph`（函数调用图）、`suggest`（可疑行） |
-| `assess` | 事实面两道：`assess reflect`（架构反思清单）与 `assess review`（功能审查骨架），支持 `--json`、`--record`、`--experiences` |
-| `scaffold` | 骨架生成：`scaffold tests <docs>`（文档驱动）与 `scaffold code <tests>`（测试驱动） |
-| `refactor` | 符号级代码变换：`refactor rename <file> --old-name --new-name [--dry-run]` |
-| `contract` | 配置管理：`init`、`list`、`validate` |
+| `audit` | 代码 ↔ 测试 ↔ 文档三角对齐 |
+| `review` | 规则引擎 + LLM 质量审查 |
+| `reflect` | 切片、数据流、调用图、可疑行定向取证 |
+| `assess` | 架构反思与功能审查事实骨架 |
+| `scaffold` | 文档驱动/测试驱动骨架生成 |
+| `refactor` | 符号级重命名（`--dry-run` 预览） |
+| `contract` | 本地契约配置管理 |
 
-## 配置
+详细说明见 `src/cli/docs/dev-guide/` 与 `src/cli/README.md`，命令参考见 [cli 命令参考](../api-references/cli.md)。
 
-- 常规配置 `.quanttide/code/contract.yaml`：`code.rules`、`code.exclude`、`audit.{code,tests,docs,edges}`；
-- `assess` 契约查找顺序：`--rules` → `QTCLOUD_CODE_CONTRACT` → 逐级向上 → `~/.config/qtcloud-code/code/` → 内嵌默认（`src/assess/default-contract.toml`）；
-- LLM 审查由环境变量配置：`LLM_API_KEY`、`QTTCODE_LLM_BASE_URL`、`QTTCODE_LLM_MODEL`；
-- 支持语言：Rust（全部规则）、Python / Go / Dart / TypeScript（解析器 + 通用规则）；`reflect` 的 AST 深度分析以 Rust 为完整实现，其他语言按行级回溯与函数定位。
-
-## 模块
+## 模块结构
 
 ```text
 src/cli/src/
-├── main.rs / lib.rs   入口与公开模块
+├── main.rs / lib.rs     入口与公开模块
+├── app/                 新增：app 生命周期命令与 Provider 客户端
+├── core/ / http/        新增：基址、鉴权头、错误与 JSON 输出
 ├── review.rs / audit.rs / contract.rs / scaffold.rs / refactor/
-├── evidence.rs        证据信封与评证计数
-├── llm.rs             LLM 二次审查与修复
-├── output.rs          输出格式（json / terminal / STATUS.md）
-├── parser/            五语言解析器（tree-sitter）
-├── detector/          规则检测器
-├── reflect/           切片、数据流、调用图、可疑行与多语言定位
-├── assess/            assess 两道、默认契约、store
+├── evidence.rs / llm.rs / output.rs
+├── parser/ / detector/ / reflect/ / assess/
 ├── config.rs / walk.rs
-└── tests/             集成测试（review / audit / reflect / assess / scaffold）
+└── tests/               集成测试
 ```
 
 ## 校验
@@ -62,4 +71,4 @@ cargo run -- review .
 cargo run -- audit .
 ```
 
-发版走 `cli/*` tag，CHANGELOG 定版后由 `qtcloud-devops release publish` 发布到 crates.io（`qtcloud-code-cli`）。
+新增 `app` 命令后补 mock/fake HTTP 客户端测试，覆盖 create/pull/push/run/publish 与错误分支；命令行端到端验收可在本地起 Provider + Runtime 后跑通班级管理应用。发版走 `cli/*` tag。

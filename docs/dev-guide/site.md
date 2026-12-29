@@ -1,22 +1,22 @@
 # site 开发指南
 
-`src/site` 是编程云介绍页（Vite + React + TypeScript），对外回答「编程云是什么、能做什么」。线上地址 <https://code.cloud.quanttide.com>。
+`src/site` 是编程云介绍页（Vite + React + TypeScript），线上地址 <https://code.cloud.quanttide.com>。
 
 ## 定位与边界
 
-- 纯静态介绍页：定位「约束驱动生成」、六项能力、本机安装命令；
-- 不读取 provider 接口，不承载登录、状态与操作；不内置版本号与排期；
-- 入口引导在 Lite / Studio / CLI / 文档站，不在本页做业务操作。
+- 纯静态介绍页：对外回答「编程云是什么、能做什么、从哪里开始」；
+- 不读取 provider/runtime 接口，不承载登录、状态与操作；
+- MVP 目标文案以三个核心功能为主：**创建应用、修改应用、运行应用**，以及「AI 写应用，用户提要求，应用能运行」；
+- 入口引导在 Lite、CLI 与文档站，不在本页做业务操作。
 
-## 内容结构
+> 当前实现仍是旧版六项能力（静态分析、质量检测、可配置规则、编译器级检测、项目结构检测、符号级代码变换）；随 MVP 发版同步改版。
 
-`src/site/src/App.tsx` 一份页面：
+## 目标内容结构
 
-- 首屏：标题「编程云」、标语「约束驱动生成」、定位说明（约束定义、AI 生成、机器校验三步闭环）与「看源码」链接；
-- 「为什么需要约束而不是劝告」：解释机器可判定的标准与人工 review 的差异；
-- 「能做成的六件事」：多语言静态分析、增量质量检测、可配置规则系统、编译器级检测、项目结构检测、符号级代码变换；
-- 「装到本机」：`cargo install qtcloud-code-cli`、`qtcloud-code review` 与 `--status` 用法；
-- 页脚域名。
+- 首屏：标题「编程云」、定位「AI 写应用，用户提要求，应用能运行」；
+- 三个核心功能：创建应用（描述需求自动生成）、修改应用（按反馈修改页面/功能/逻辑）、运行应用（在线预览、发布、访问链接）；
+- 底层说明：Provider 保存应用与发布快照、Runtime 运行应用、CLI 供 AI Agent 操作；
+- 开始入口：Lite 链接、CLI 安装命令、文档链接。
 
 ## 本地开发与构建
 
@@ -31,5 +31,5 @@ npm run build    # tsc -b && vite build
 ## 部署
 
 - `.github/workflows/deploy-site.yml`：推 `site/*` tag 时 `npm ci && npm run build`，上传 OSS 桶 `qtcloud-code-site`（产物长缓存、入口 no-cache）并刷新 CDN；
-- 基础设施在 `manifests/terraform/site.tf`，域名为 `code.cloud.quanttide.com`，复用 `*.cloud.quanttide.com` 泛域名证书；
-- 发布走 `site/*` tag，由 `qtcloud-devops release publish` 创建 tag 与 GitHub Release 后触发。
+- 基础设施在 `manifests/terraform/site.tf`，域名 `code.cloud.quanttide.com`，复用 `*.cloud.quanttide.com` 泛域名证书；
+- 发布走 `site/*` tag，由 `qtcloud-devops release publish` 触发。

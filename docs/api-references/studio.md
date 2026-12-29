@@ -1,6 +1,6 @@
 # studio 页面参考
 
-`src/studio`（`qtcloud_code_studio`，Flutter Web）是编程云工作台，线上地址 <https://studio.code.cloud.quanttide.com>。左侧侧边导航栏，右侧切页，当前两页：「预览」与「架构」。工程实现见 [studio 开发指南](../dev-guide/studio.md)。
+`src/studio`（`qtcloud_code_studio`，Flutter Web）是编程云工作台，线上地址 <https://studio.code.cloud.quanttide.com>。MVP 目标下它是**内部预览/调试工具**，不作为用户主入口；保留左侧侧边导航的「预览」与「架构」两页。工程实现见 [studio 开发指南](../dev-guide/studio.md)。
 
 ## 外壳与导航
 
@@ -15,9 +15,10 @@
 ```
 
 - 导航栏固定宽 200，标题「编程云工作台」，两个目的地「预览」「架构」，选中项高亮；
-- 右侧用 `IndexedStack` 保留两页状态；两页各自带 `AppBar`（「量潮编程云工作台 · HTML 预览」/「架构」）。
+- 右侧用 `IndexedStack` 保留两页状态；两页各自带 `AppBar`（「量潮编程云工作台 · HTML 预览」/「架构」）；
+- 迁移到 MVP 面后，「预览」页可改为输入应用名并展示 Runtime 的 `preview_url`，不再依赖代码库/交付物三级选择。
 
-## 预览页
+## 预览页（当前实现）
 
 ```text
 +-----------------------------------------------------------------+
@@ -36,41 +37,26 @@
 +-----------------------------------------------------------------+
 ```
 
-- 登录调用身份云 `POST /oauth/token`（`grant_type=password`），成功后只在内存保存访问令牌；再次进入或刷新需重新登录；
-- 「连接并加载」拉代码库并自动选中第一项，再依次拉交付物与 `.html` / `.htm` 文件并默认选中第一项；未登录时提示「请先用身份云账号登录」；
-- 三个下拉框切换代码库、交付物与 HTML 文件，任意一级切换会重置下级选择；
+- 登录调用身份云 `POST /oauth/token`（`grant_type=password`），令牌只保留在当前会话内存；
+- 「连接并加载」依次拉代码库、交付物与 `.html` / `.htm` 文件并默认选中第一项；
 - 预览在 iframe 中渲染：`srcdoc` 为文件正文，`sandbox="allow-scripts"`；非 Web 平台显示占位文本；
-- 错误以文本显示在页面上方（接口错误消息或「加载失败」）。
+- 当前仍消费 provider 的旧 `/codebases*` 接口；迁移后改为应用预览。
 
 ## 架构页
 
-```text
-+-----------------------------------------------------------------+
-| 架构                                                             |
-+-----------------------------------------------------------------+
-| 量潮四条业务线：四层依赖                                         |
-|                                                                  |
-| 谁在用       [ 量潮课堂 ] [ 量潮数据 ] [ 量潮云 ] [ 量潮咨询 ]    |
-| 从哪进       [ 公共 API 网关 ]                                    |
-| 谁在干活     [ qtclass-provider ] [ qtdata-provider ] ...         |
-| 背后靠谁     [ qtcloud-auth-provider ]                            |
-+-----------------------------------------------------------------+
-```
-
-- 图的标题是「量潮四条业务线：四层依赖」，四层依次为「谁在用」「从哪进」「谁在干活」「背后靠谁」；
-- 客户端层按产品线分四个虚线框：量潮课堂（qtclass）、量潮数据（qtdata）、量潮云（qtcloud）、量潮咨询（qtconsult）；每个组内节点恒排一行，未分组层节点也恒排一行；
-- 每个节点三行：中文名、括号真名、一句通俗解释；域名与接口路径等技术标识在悬停提示（Tooltip）中；
-- 画布可横向滚动并保持字号，不随窗口缩小文字；
-- 架构图数据内置在应用内（`lib/architecture/architecture_data.dart`），不请求网络接口。
+- 展示「量潮四条业务线：四层依赖」：谁在用 → 从哪进 → 谁在干活 → 背后靠谁；
+- 客户端层分四个虚线框：量潮课堂（qtclass）、量潮数据（qtdata）、量潮云（qtcloud）、量潮咨询（qtconsult）；组内与未分组层节点均恒排一行；
+- 每个节点三行文案：中文名、括号真名、一句通俗解释；域名与接口路径在悬停提示（Tooltip）中；
+- 画布可横向滚动并保持字号；数据内置在 `lib/architecture/architecture_data.dart`，不请求接口。
 
 ## 消费的接口
 
 | 动作 | 接口 |
 |:-----|:-----|
 | 身份云登录 | `POST https://api.quanttide.com/qtcloud-auth/oauth/token`（可经 `QTCLOUD_AUTH_BASE` 覆盖） |
-| 列代码库 | `GET /codebases` |
-| 列交付物 | `GET /codebases/{codebase}/deliverables` |
-| 列文件 | `GET /codebases/{codebase}/deliverables/{deliverable}/files` |
-| 读文件 | `GET /codebases/{codebase}/deliverables/{deliverable}/files/{path}` |
+| 列代码库（当前旧面） | `GET /codebases` |
+| 列交付物（当前旧面） | `GET /codebases/{codebase}/deliverables` |
+| 列文件（当前旧面） | `GET /codebases/{codebase}/deliverables/{deliverable}/files` |
+| 读文件（当前旧面） | `GET /codebases/{codebase}/deliverables/{deliverable}/files/{path}` |
 
 provider 基址默认 `https://api.quanttide.com/qtcloud-code`，可经 `QTCLOUD_CODE_API_BASE` 覆盖。接口语义见 [provider 接口参考](provider.md)。
