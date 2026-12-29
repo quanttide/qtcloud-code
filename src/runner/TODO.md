@@ -1,11 +1,52 @@
-# TODO
+# runner TODO（技术实现与预发布任务）
 
-## [v0.1.0-alpha.1]
+> **分工（2026-12-29）**：本文件承载 Runner **技术实现与预发布任务**；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局列车见根 [TODO.md](../../TODO.md)。
 
-### Added
+## 当前基线
 
-- [ ] src/runner 工程骨架、配置与 Provider 只读内容来源接口
-- [ ] /preview/{app}/ 与 /a/{app}/ 多文件静态服务与 SPA 回退
-- [ ] app.yaml manifest 解析与校验
-- [ ] 记录存储与 CRUD API（按应用隔离与字段校验）
-- [ ] 表单/表格视图协议与薄 SDK 最小集合
+- `src/runner` 尚未建立代码、版本字段与 tag；仅规划文档（`docs/dev-guide/runner.md`、`docs/api-references/runner.md`）。
+- 依赖：Provider 只读内容来源（草稿 `codebases/<codebase>/files/`、发布快照 `applications/<app>/published/<version>/`）与 `manifest`。
+
+## 目标契约
+
+- 路由：`GET /preview/{app}/...`（草稿）、`GET /a/{app}/...`（发布快照）、`GET /api/{app}/schema`、`GET/POST /api/{app}/records/{entity}`、`GET/PATCH/DELETE /api/{app}/records/{entity}/{id}`、`GET /healthz`。
+- 内容交付：流式、`GET/HEAD`、Range/206、`If-None-Match`/`If-Modified-Since` 304、按扩展名定 `Content-Type`（HTML 严格 `text/html`）、`X-Content-Type-Options: nosniff`、`Content-Disposition: inline`、路径穿越拒绝、`README.md`/`SOURCE.txt` 不暴露、`/preview` 短缓存/不缓存、`/a` 不可变版本可长缓存、SPA 回退仅无扩展名路径。
+- manifest：`app.yaml` 解析与校验（实体、字段类型 `string/text/number/boolean/date/datetime/reference`、`required`、`target`、`views` 的 `form`/`table`）；非法回 `422 invalid_manifest`。
+- 记录：`{id, ...fields, created_at, updated_at}`，`id` 由 Runner 生成；未知字段/类型不符/必填缺失/引用目标不存在回 `400 invalid_record`；列表支持 `limit/offset` 与字段精确过滤。
+- 视图：按 `views` 渲染标准表单/表格；提供 `/preview/{app}/__sdk.js`（`window.qtcloudCode.schema/records/renderForm/renderTable`），只调用同源 `/api/{app}/...`。
+- 配置：`LISTEN_ADDR`、`QTCLOUD_CODE_STORE_*` / `QTCLOUD_CODE_OSS_*`、`QTCLOUD_CODE_PROVIDER_BASE_URL`、`QTCLOUD_CODE_AUTH_*`、`QTCLOUD_CODE_RUNNER_PUBLIC_BASE`。
+
+## 预发布任务
+
+### `v0.1.0-alpha.1`：骨架与静态运行
+
+- [ ] Go 工程骨架、配置加载、`/healthz` 与路由挂载
+- [ ] Provider 只读内容来源接口（草稿/发布快照/manifest）
+- [ ] `/preview/{app}/` 与 `/a/{app}/` 多文件静态服务、SPA 回退与内容交付协议
+- [ ] 测试：静态协议（Content-Type、Range/206、304、HEAD、路径穿越、元文件、SPA 回退）与 `go test ./...` 绿
+
+### `v0.1.0-alpha.2`：manifest 与记录
+
+- [ ] `app.yaml` 解析与校验、`422 invalid_manifest` 与 `details`
+- [ ] 记录存储布局 `applications/<app>/records/<entity>/<id>.json` 与 CRUD API
+- [ ] 字段校验与引用目标检查、`400 invalid_record`；应用隔离
+- [ ] 测试：manifest 合法/非法矩阵、记录 CRUD 与隔离、过滤与分页
+
+### `v0.1.0-alpha.3`：视图与端到端
+
+- [ ] 表单/表格视图协议与 `/preview/{app}/__sdk.js` 薄 SDK
+- [ ] `testdata/` 班级管理样例（manifest + 页面）与端到端：预览建班级/登记学员/查询记录、发布后访问与持久化
+- [ ] 配置与部署：镜像、FC/桶/域名与 CI 工作流（发布需用户发令）
+- [ ] 闸门：`cd src/runner && gofmt -l . && go vet ./... && go test ./...`
+
+### 后续（`v0.2.0` 候选，需用户发令）
+
+- [ ] 内容来源切 Gitea ref（方案 B）只换实现
+- [ ] 记录并发版本/`If-Match` 等增强
+
+## 阻塞缺陷（Runner 侧）
+
+- 跨应用读取代码/记录；路径穿越或元文件暴露；发布快照与草稿互相污染。
+- 记录校验被绕过写入脏数据；记录丢失或刷新后不持久化。
+- 静态协议错误导致资源返回 HTML 或错误 Content-Type；SPA 回退吞掉缺失静态资源。
+- 应用代码可接触存储凭据或 Provider 管理接口。

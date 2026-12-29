@@ -1,12 +1,52 @@
-# TODO
+# cli TODO（技术实现与预发布任务）
 
-## [v0.4.0-alpha.3]
+> **分工（2026-12-29）**：本文件承载 CLI **技术实现与预发布任务**；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局列车见根 [TODO.md](../../TODO.md)。
 
-### Added
+## 当前基线
 
-- [ ] app 命令组骨架与 Provider 客户端（基址、鉴权头、错误、JSON 输出）
-- [ ] app create / app list 对接应用接口
-- [ ] app pull / app push 对接应用绑定的代码库文件接口
-- [ ] app validate 校验 manifest 与文件清单
-- [ ] app run / app publish 输出预览地址与访问链接
-- [ ] mock / 集成测试与文档同步
+- 版本：`Cargo.toml` = `0.4.0-alpha.2`；最新 tag `cli/v0.4.0-alpha.2`。
+- 已有：audit / review / reflect / assess / scaffold / refactor / contract；无 `app` 命令组。
+
+## 目标命令组与契约
+
+- `app create <name> --title "班级管理" [--description "..."]` → `POST /applications`
+- `app list` → `GET /applications`
+- `app pull <app> <dir>` → `GET /applications/{app}` 取 `codebase`，再 `GET /codebases/{codebase}/files*`
+- `app push <app> <dir>` → `PUT /codebases/{codebase}/files/{path...}`（只写草稿）
+- `app validate <app> [<dir>]` → 本地 manifest 与文件清单校验
+- `app run <app>` → `POST /applications/{app}/run`，打印预览地址
+- `app publish <app>` → `POST /applications/{app}/publish`，打印版本号与访问链接
+- 通用：`--base-url` / `QTCLOUD_CODE_API_BASE`（默认 `https://api.quanttide.com/qtcloud-code`）、`--token` / 环境变量服务令牌、`--json`；错误保留服务端 `code`/`message` 并以非零码退出。
+
+## 预发布任务
+
+### `v0.4.0-alpha.3`：客户端与创建/列表
+
+- [ ] `app` 命令组骨架与 Provider 客户端（基址解析、`Authorization: Bearer`、错误映射、`--json`）
+- [ ] `app create` 对接 `POST /applications`；`app list` 对接 `GET /applications`
+- [ ] mock / fake HTTP 测试覆盖成功与错误分支
+
+### `v0.4.0-alpha.4`：拉取、推送与校验
+
+- [ ] `app pull`：读应用绑定 `codebase`，下载 `app.yaml` 与草稿文件到本地目录（路径安全）
+- [ ] `app push`：上传本地文件到代码库草稿（不改发布快照）
+- [ ] `app validate`：校验 manifest（实体/字段/视图）与入口 `index.html`、相对依赖
+- [ ] 测试：pull/push/validate 与本地 manifest 校验矩阵
+
+### `v0.4.0-alpha.5`：运行、发布与文档
+
+- [ ] `app run` 输出预览地址；`app publish` 输出版本号与访问链接
+- [ ] 完整 mock 测试（create/pull/push/validate/run/publish 与错误分支）
+- [ ] 文档同步：`docs/dev-guide/cli.md`、`docs/api-references/cli.md`、README
+- [ ] 闸门：`cd src/cli && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test`
+
+### 发布与收口
+
+- [ ] CHANGELOG 定版；tag 触发 CLI 发布流水线（按现有约定）
+
+## 阻塞缺陷（CLI 侧）
+
+- `push` 自动触发发布，或 `publish` 在未确认时被调用。
+- 错误信息丢弃服务端 `code`/`message` 或退出码为 0。
+- 令牌被打印到 stdout/日志或写入仓库；`--json` 输出混入非 JSON 文本。
+- `pull/push` 路径穿越或把文件写到目标目录之外。

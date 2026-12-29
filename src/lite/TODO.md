@@ -1,14 +1,43 @@
-# TODO
+# lite TODO（技术实现与预发布任务）
 
-## [v0.1.0-alpha.9]
+> **分工（2026-12-29）**：本文件承载 Lite **技术实现与预发布任务**；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局列车见根 [TODO.md](../../TODO.md)。
 
-### Added
+## 当前基线
 
-- [ ] 应用列表页与创建应用流程（应用卡片、状态、创建入口）
-- [ ] Runner 多文件预览 iframe 与发布链接展示
-- [ ] 测试覆盖应用列表、创建应用、对话写回、预览与发布
+- 版本：无版本字段；最新 tag `lite/v0.1.0-alpha.8`。
+- 已有：「助手 / 代码」两页、身份云登录（`react-quanttide-auth`）、assistant SSE 解析与写回、单文件 HTML iframe 预览、连接配置（仅服务地址）。
+- 目标面：应用列表 → 应用详情（对话 + 预览 + 发布）。
 
-### Changed
+## 目标契约与页面
 
-- [ ] 应用详情页重构为对话 + 预览 + 发布三块，复用现有 assistant SSE 解析
-- [ ] API 客户端迁移到应用与代码库文件接口（/applications*、/codebases/{codebase}/files*）
+- API：`GET/POST /applications`、`GET /applications/{app}`、`POST /applications/{app}/run`、`POST /applications/{app}/publish`；对话 `POST /assistant/sessions/{sessionId}/messages` 请求体 `{message, codebase}`；`GET .../codebase/changes?codebase=`；`POST .../codebase/apply`；调试读文件 `GET /codebases/{codebase}/files/{path}`。
+- 页面：应用列表（空态、创建入口、状态与访问链接）；创建应用（slug/标题/说明/需求，创建后发送首条需求）；应用详情三块（对话与待写回变更、Runner 多文件预览 iframe、发布状态与链接）；错误提示本地化（401/404/409/422）。
+
+## 预发布任务
+
+### `v0.1.0-alpha.9`：应用列表与客户端
+
+- [ ] 应用列表页：`GET /applications`、空态与创建入口、卡片展示状态/更新时间/访问链接
+- [ ] 创建应用流程：`POST /applications`（从应用详情取得 `codebase`）并发送 assistant 首条需求消息
+- [ ] API 客户端迁移到 `/applications*`、`/codebases/{codebase}/files*`、`/assistant/sessions/{id}/codebase/*`、`run`、`publish`
+- [ ] 保留连接配置与身份云登录区；`src/App.tsx` 改为应用列表/详情路由
+
+### `v0.1.0-alpha.10`：应用详情闭环
+
+- [ ] 对话区复用现有助手流式逻辑，请求体改 `{message, codebase}`；变更展示与写回 `codebase/changes` / `codebase/apply`
+- [ ] 预览区嵌入 Runner 多文件预览（读取 `preview_url`，iframe），不再仅单文件 `srcdoc`
+- [ ] 发布区：`POST /applications/{app}/publish`，展示/复制访问链接；再次发布更新链接指向
+- [ ] 一级「代码」页退出 MVP 主流程（折叠调试抽屉或删除）
+- [ ] 测试：应用列表、创建应用、对话写回、预览地址展示、发布并展示链接；错误提示本地化
+- [ ] 闸门：`cd src/lite && npm ci && npm test && npm run lint && npm run build`
+
+### 发布与收口
+
+- [ ] CHANGELOG 定版；tag 触发 `deploy-lite.yml` 并线上回读
+- [ ] 文档 `docs/dev-guide/lite.md`、`docs/api-references/lite.md` 与实现对齐
+
+## 阻塞缺陷（Lite 侧）
+
+- 普通用户界面暴露代码库/交付物/文件树/契约等不应出现的概念或内部错误堆栈。
+- 写回后预览不更新；发布动作自动触发或发布后不显示链接。
+- 身份云令牌被保存到本地配置或拼进 URL；未登录仍可操作。

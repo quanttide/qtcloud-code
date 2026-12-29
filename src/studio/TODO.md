@@ -1,8 +1,35 @@
-# TODO
+# studio TODO（技术实现与预发布任务）
 
-## [v0.1.0-alpha.4]
+> **分工（2026-12-29）**：本文件承载 Studio **技术实现与预发布任务**；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局列车见根 [TODO.md](../../TODO.md)。
 
-### Changed
+## 当前基线
 
-- [ ] 预览页改为选择应用读取 preview_url 渲染（无需在 Studio 内重复文件选择）
-- [ ] 文档与测试同步应用级预览（dev-guide/studio、api-references/studio）
+- 版本：`pubspec.yaml` = `0.1.0-alpha.3`；最新 tag `studio/v0.1.0-alpha.3`。
+- 已有：`StudioShell` 侧边导航（「预览」「架构」）、身份云登录 `AuthApi`、`HttpCodeClient`、预览页（代码库/交付物/`.html` 文件选择 + iframe `srcdoc`）、架构页与测试。
+- 目标：预览页从文件选择改为应用级预览。
+
+## 目标契约与页面
+
+- 数据来源：`GET /applications`、`GET /applications/{app}` 的 `preview_url`；
+- 预览页：登录 → 列出应用 → 选择应用 → 打开 `preview_url`（iframe / 新窗口），显示发布状态与访问链接（只读）；
+- 保留：侧边导航「预览」「架构」与身份云登录（`POST /oauth/token`，令牌仅当前会话内存）。
+
+## 预发布任务
+
+### `v0.1.0-alpha.4`：应用级预览
+
+- [ ] `code_api.dart` 增加应用列表/详情调用（`/applications*`），模型容错
+- [ ] 预览页改为选择应用读取 `preview_url` 渲染；移除代码库/交付物/文件选择主流程
+- [ ] 未登录 / 无预览地址 / 加载失败等状态与到 Runner 的新窗口入口
+- [ ] 测试：应用级预览与导航切换（注入假客户端）；保留架构测试
+- [ ] 闸门：`cd src/studio && dart format --set-exit-if-changed lib test && flutter analyze && flutter test`
+
+### 发布与收口
+
+- [ ] 文档 `docs/dev-guide/studio.md`、`docs/api-references/studio.md` 与实现对齐
+- [ ] CHANGELOG 定版；tag 触发 `release-studio.yml`（发布需用户发令）
+
+## 阻塞缺陷（Studio 侧）
+
+- 编辑、写回、发布能力误入 Studio；令牌落盘或进入 iframe。
+- 「架构」页或侧边导航被移除/破坏；`flutter analyze` 或测试失败仍发布。

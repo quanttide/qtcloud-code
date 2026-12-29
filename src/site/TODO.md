@@ -1,12 +1,33 @@
-# TODO
+# site TODO（技术实现与预发布任务）
 
-## [v0.1.0-alpha.1]
+> **分工（2026-12-29）**：本文件承载 Site **技术实现与预发布任务**；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局列车见根 [TODO.md](../../TODO.md)。
 
-### Changed
+## 当前基线
 
-- [ ] 介绍页按 MVP 目标内容结构改版：首屏、三个核心功能、底层说明、开始入口
-- [ ] 页面文案与文档同步（dev-guide/site、api-references/site）
+- 无版本字段；当前 Unreleased，无 tag。
+- 已有旧六项能力文案与 `manifests/terraform/site.tf`、`deploy-site.yml` 部署链路。
 
-### Removed
+## 目标内容结构（`v0.1.0-alpha.1`）
 
-- [ ] 移除旧版六项能力文案
+- 首屏：标题「编程云」、定位「AI 写应用，用户提要求，应用能运行」；
+- 三个核心功能：创建应用（描述需求自动生成）、修改应用（按反馈修改页面/功能/逻辑）、运行应用（在线预览、发布、访问链接）；
+- 底层说明：Provider 保存代码库与应用快照、Runner 运行应用、CLI 供 AI Agent 操作；
+- 开始入口：Lite 链接、CLI 安装命令、文档链接。
+
+## 预发布任务
+
+### `v0.1.0-alpha.1`：MVP 文案改版
+
+- [ ] 首屏定位、三个核心功能与底层说明改版
+- [ ] 开始入口改 Lite / CLI / 文档链接；移除旧六项能力文案
+- [ ] 文案与 `docs/intro/index.md` 核对一致（代码库/应用两概念、Runner、不依赖办公云）
+- [ ] 闸门：`cd src/site && npm ci && npm run lint && npm run build`
+
+### 发布与收口
+
+- [ ] CHANGELOG 定版；tag 触发 `deploy-site.yml`；线上回读页面与链接
+
+## 阻塞缺陷（Site 侧）
+
+- 介绍页把未实现能力写成现状；出现旧六项能力或旧定位文案。
+- 页面调用 provider/runner 接口或承载登录/操作。

@@ -1,17 +1,52 @@
-# TODO
+# provider TODO（技术实现与预发布任务）
 
-## [v0.1.0-alpha.6]
+> **分工（2026-12-29）**：本文件承载 provider **技术实现与预发布任务**（模型/端点/存储/测试/迁移/alpha-beta）；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局列车见根 [TODO.md](../../TODO.md)。
 
-### Added
+## 当前基线
 
-- [ ] /codebases/{codebase}/files 直挂文件路由与 handler（列表/读/写/删，If-Match）
-- [ ] applications 集合与 CRUD、缺省同名 codebase 绑定、manifest 解析与 422 invalid_manifest
-- [ ] run / publish 动作实现与 QTCLOUD_CODE_RUNNER_BASE_URL 配置
+- 版本：`0.1.0-alpha.5`（`provider/v0.1.0-alpha.5`）；无常驻版本文件，以 CHANGELOG 定版。
+- 已有：`codebase → deliverable → files`、`/contract`、`verification`、`submit` 闸门、assistant（`codebase/deliverable` 上下文）、身份云服务 JWT、file/OSS 存储。
+- 旧面冻结，不再扩展；MVP 验收后删除。
 
-### Changed
+## 目标契约（v0.1.0 兼容增量）
 
-- [ ] assistant 会话与写回改 codebase 上下文（codebase/changes、codebase/apply）
+- **代码库文件直挂**：`GET /codebases/{codebase}/files`、`GET/PUT/DELETE /codebases/{codebase}/files/{path...}`（`ETag`/`If-Match`、单文件 16 MiB、路径拒绝空段/`.`/`..`/反斜杠；写 `app.yaml` 校验 manifest）。
+- **应用**：`GET/POST /applications`、`GET/DELETE /applications/{app}`；字段 `name/title/description/codebase/manifest/status/preview_url/access_url/published/created_at/updated_at`；`codebase` 缺省等于 `name`，不存在则一并创建；删除应用不删除代码库。
+- **运行/发布**：`POST /applications/{app}/run` 返回 Runner 预览地址；`POST /applications/{app}/publish` 冻结绑定代码库当前草稿到 `applications/<app>/published/<version>/`，更新发布指针，返回 `{app, version, url, published_at}`。
+- **发布前检查**：`app.yaml` 合法且 `name` 与应用一致；入口 `index.html` 存在；入口引用的相对路径资源存在（文本匹配，不执行脚本）。
+- **assistant**：请求体 `{message, codebase}`；`GET .../codebase/changes?codebase=`；`POST .../codebase/apply`（`{codebase}`）；同步 `codebases/<codebase>/files/`。
+- **配置**：新增 `QTCLOUD_CODE_RUNNER_BASE_URL`；未配置 `QTCLOUD_PI_BASE_URL` 时 assistant 不启用。
 
-### Deprecated
+## 预发布任务
 
-- [ ] 旧面冻结清单与迁移说明文档化（deliverable / contract / verification / submit）
+### `v0.1.0-alpha.6`：应用闭环
+
+- [ ] `/codebases/{codebase}/files` 直挂文件路由与 handler（列表/读/写/删，`If-Match`、16 MiB、元文件不特殊处理）
+- [ ] `applications` 集合与 CRUD、缺省同名 codebase 绑定、`manifest` 解析与 `422 invalid_manifest`
+- [ ] `run` / `publish` 动作实现与 `QTCLOUD_CODE_RUNNER_BASE_URL` 配置；publish 快照冻结、版本递增、发布指针更新
+- [ ] 发布前静态依赖检查（入口存在、入口引用的相对路径资源存在）
+- [ ] assistant 会话与写回改 `codebase` 上下文（`codebase/changes`、`codebase/apply`，同步路径 `codebases/<codebase>/files/`）
+- [ ] 测试：新增/修改 handler 单测与端到端（代码库文件、applications、assistant 写回、run/publish、鉴权矩阵、路径安全、发布后草稿隔离）；旧面测试保留至验收后
+- [ ] 闸门：`cd src/provider && gofmt -l . && go vet ./... && go test ./...`
+
+### `v0.1.0-alpha.7`：验收加固与收尾
+
+- [ ] 发布依赖检查与异常错误码补测（`422 invalid_manifest`、`400 invalid_request`、`409 etag_mismatch`、`413`、`502`）
+- [ ] `APIDOC`：`docs/api-references/provider.md` 与实现对齐（目标面从「待实现」改为已实现）
+- [ ] CHANGELOG 定版；tag 触发 `deploy-provider.yml` 并线上回读
+
+### 验收后清理（另立批次，MVP 验收后执行）
+
+- [ ] 删除 `deliverable` / `contract` / `verification` / `submit` 面与对应测试、README/metadata 旧字段
+- [ ] 删除 `internal/contract` 等旧模块；确认无客户端再调用旧路径
+
+### 后续（`v0.2.0` 候选，需用户发令）
+
+- [ ] Gitea 作为代码库正本（方案 B）：`repo` / 分支绑定、发布记不可变 ref、网关与写入机器人就绪后实施
+- [ ] 发布版本回退接口
+
+## 阻塞缺陷（provider 侧）
+
+- 发布快照可被草稿修改影响；跨应用读写文件；发布缺少/未校验 manifest、入口或相对依赖仍成功。
+- 未配置鉴权时业务路由可达；服务令牌或 pi/Gitea 凭据下发给客户端或生成的应用。
+- 写回失败却返回成功或丢失文件；`app.yaml` 不合法仍写回。
