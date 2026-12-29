@@ -27,8 +27,8 @@
 
 ## 3. 已发布事实基线
 
-- 当前 Unreleased（无 tag）：旧六项能力文案（静态分析、质量检测、可配置规则、编译器级检测、项目结构检测、符号级代码变换），定位为「约束驱动生成」。
-- 静态部署链路已有：`deploy-site.yml` 在 `site/*` tag 时构建、上传 OSS 桶 `qtcloud-code-site`、刷新 CDN。
+- 最新预发布 `site/v0.1.0-alpha.2`（已部署并回读）：MVP 定位「AI 写应用，用户提要求，应用能运行」、三个核心功能与底层说明、Lite/CLI/文档入口；旧六项能力文案已移除。
+- 静态部署链路：`deploy-site.yml` 在 `site/*` tag 时构建、上传 OSS 桶 `qtcloud-code-site`、刷新 CDN。
 
 ## 4. 正式版规划（业务结果；版本号为建议，由用户拍板）
 

@@ -3,6 +3,8 @@
 `src/lite` 是编程云 Lite（Vite + React + TypeScript）。MVP 目标下，它是用户的应用工作台：**应用列表 → 应用详情（对话 + 预览 + 发布）**。页面参考见 [lite 页面参考](../api-references/lite.md)。
 
 > **迁移状态**：`0.1.0-alpha.10` 已升级为应用工作台：应用列表（`#/apps`）→ 应用详情（`#/apps/{app}`：对话与写回、Runner 多文件预览 iframe、发布与链接）；旧「助手」「代码」页已下线，旧接口函数与单文件 `srcdoc` 预览已移除。
+>
+> **已知接缝（待 `provider/v0.1.0-alpha.10`）**：Provider 当前只验身份云服务 JWT，Lite 提交的用户登录令牌会被 `401`；用户令牌接入后需重跑全链路。
 
 ## 目标定位
 

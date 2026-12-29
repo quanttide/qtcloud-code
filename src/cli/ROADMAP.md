@@ -22,8 +22,8 @@
 
 ## 3. 已发布事实基线
 
-- 最新预发布 `cli/v0.4.0-alpha.2`；版本字段 `Cargo.toml` = `0.4.0-alpha.2`。
-- 已有：audit / review / reflect / assess / scaffold / refactor / contract；**尚无 `app` 命令组**。
+- 最新已发布 tag `cli/v0.4.0-alpha.2`；版本字段 `Cargo.toml` = `0.4.0-alpha.5`（`app` 命令组已实现，未发 tag/未发布 crates）。
+- 已有：audit / review / reflect / assess / scaffold / refactor / contract，以及 `app create/list/pull/push/validate/run/publish` 与 Provider 客户端；`v0.4.0-alpha.5` 待真实联调与打 tag 发布（需用户发令）。
 
 ## 4. 正式版规划（业务结果；版本号为建议，由用户拍板）
 

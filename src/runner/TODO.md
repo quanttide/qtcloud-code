@@ -45,6 +45,14 @@
 - [x] FC 3.0 函数 `qtcloud-code-runner-prod`、私有桶 `qtcloud-code-runner`、CDN 域名 `run.code.cloud.quanttide.com`、DNS CNAME、`deploy-runner.yml`
 - [x] 线上回读：`https://run.code.cloud.quanttide.com/healthz`、`/preview/class-manager/`、`/a/class-manager/`、`/api/class-manager/schema` 与记录 CRUD 全链路通过
 
+### 平台收口（`v0.1.0-beta.1` 前）
+
+- [ ] 入口方案定案：当前 CDN 回源 FC 触发器（因 FC 自定义域名要求域名备案到阿里云账号报 `InvalidICPLicense`）；确认长期保留 CDN 方案，或完成域名备案后切 FC 自定义域名
+- [ ] 缓存策略复核：当前 CDN `path_based_ttl_set` `ttl=0` 全回源；正式版前确认成本与行为，保持草稿/记录不被缓存
+- [ ] 证书续期运维：`~/.acme.sh/deploy-cdn-cert-code-cloud-run.sh` 纳入续期流程与文档（当前为本机脚本）
+- [ ] 线上回读验收证据固定：`healthz`、`/preview`、`/a`、`/api/{app}/schema`、记录 CRUD、发布后另一浏览器访问与刷新持久化
+- [ ] 闸门：`cd src/runner && gofmt -l . && go vet ./... && go test ./...`
+
 ### 后续（`v0.2.0` 候选，需用户发令）
 
 - [ ] 内容来源切 Gitea ref（方案 B）只换实现

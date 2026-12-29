@@ -40,6 +40,13 @@
 - [x] 文档同步：`docs/dev-guide/cli.md`、`docs/api-references/cli.md`、README
 - [ ] 闸门：`cd src/cli && cargo fmt --check && cargo test` 已绿；`cargo clippy --all-targets -- -D warnings` 仍受既有模块（audit/config/contract/detector/refactor/scaffold 等）历史警告影响，新增 `src/app` 无 clippy 警告（基线债务待另行清理）
 
+### `v0.4.0-alpha.5`：发版与真实联调
+
+- [ ] 闸门：`cd src/cli && cargo fmt --check && cargo test`（历史模块 clippy 债务另行清理）
+- [ ] 真实服务令牌联调预发布：`app create → list → pull → validate → push → run → publish`（class-manager）
+- [ ] 明确服务令牌获取方式：文档写清 `client_credentials` 换取步骤，或评估在 CLI 增加客户端凭据换取/自动续期（若加代码则另起 `v0.4.0-alpha.6`）
+- [ ] 打 tag `cli/v0.4.0-alpha.5` 并触发 crates.io 发布（发布动作，需用户发令）
+
 ### 发布与收口
 
 - [ ] CHANGELOG 定版；tag 触发 CLI 发布流水线（按现有约定）

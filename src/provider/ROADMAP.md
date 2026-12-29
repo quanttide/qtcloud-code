@@ -27,8 +27,9 @@
 
 ## 3. 已发布事实基线
 
-- 最新预发布 `provider/v0.1.0-alpha.5`：`codebase → deliverable → files`、系统级 `contract`、`verification`、提交闸门、assistant 会话、身份云服务 JWT、file/OSS 存储。
+- 最新预发布 `provider/v0.1.0-alpha.9`（已部署）：代码库文件直挂、`applications`、`run` / `publish`、内部只读内容接口、assistant `codebase` 上下文、身份云服务 JWT、file/OSS 存储、`QTCLOUD_CODE_RUNNER_BASE_URL`。
 - 尚无正式版。
+- 已知阻断：鉴权只认服务 JWT，Lite/Studio 用户登录令牌尚未接入（`v0.1.0-alpha.10` 待办）；assistant 线上链路未回读。
 - 旧面 `deliverable` / `contract` / `verification` / `submit` 冻结，不再扩展，MVP 验收后删除。
 
 ## 4. 正式版规划（业务结果；版本号为建议，由用户拍板）

@@ -44,6 +44,14 @@
 - [x] 发布前入口依赖检查忽略 Runner 注入路径（`__sdk.js`、`__views/`）并补测试
 - [x] 预发布线上验证：`run`/`publish` 产出 `run.code.cloud.quanttide.com` 链接，`class-manager` 发布成功
 
+### `v0.1.0-alpha.10`：用户令牌与验收准备
+
+- [ ] 鉴权接入身份云用户登录令牌（Lite/Studio）：在 `internal/auth` 增加用户令牌验签分支（JWKS + `iss` + `sub`），与现有服务令牌（`aud: qtcloud-code`、scope `code:provider`）并存；不向浏览器下发服务凭据，不降级为共享密钥；若改为 BFF 方案需先定案并同步 Lite/Studio/文档
+- [ ] 测试：用户令牌 / 服务令牌 / 过期 / 伪造 / 缺失矩阵，scope 不足语义与 Lite/Studio 错误码对齐
+- [ ] assistant 线上闭环回读：确认 provider → pi（`QTCLOUD_PI_BASE_URL` 内网可达）、会话创建、SSE、`codebase/changes`、`codebase/apply` 写回均成立并记录证据
+- [ ] 与 Lite/Studio 联调：登录后创建应用/读取应用/对话写回/预览/发布全链路返回预期状态
+- [ ] 闸门：`cd src/provider && gofmt -l . && go vet ./... && go test ./...`；tag 触发 `deploy-provider.yml` 并线上回读
+
 ### 验收后清理（另立批次，MVP 验收后执行）
 
 - [ ] 删除 `deliverable` / `contract` / `verification` / `submit` 面与对应测试、README/metadata 旧字段

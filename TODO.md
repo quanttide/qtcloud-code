@@ -24,6 +24,20 @@ provider `v0.1.0-alpha.9` 已部署并回读：`/healthz` 200、新旧路由返�
 
 runner `v0.1.0-alpha.4` 已部署并回读：`https://run.code.cloud.quanttide.com/healthz` 200；`/preview/class-manager/`、`/a/class-manager/`、`__sdk.js`、`__views/*`、`/api/class-manager/schema` 与记录 CRUD（创建班级/学员/记录并查询）经 CDN 全链路通过；`class-manager` 已由 provider `run`/`publish` 产出预览与访问链接并验证。入口为 CDN 回源 FC HTTP 触发器（FC 自定义域名要求域名备案到阿里云账号报 `InvalidICPLicense`），CDN 缓存关闭（`ttl=0`）并设 Host 为触发器域名。
 
+### 0.1 全局判断（2026-12-29）
+
+**已成立**：Provider 的应用/代码库/发布面、Runner 的运行与记录面、Site 介绍页、Lite/Studio 改版均已在预发布上线；API 级 `class-manager` 链路（创建 → 写文件 → run → publish → 预览/访问 → 记录读写）已跑通。
+
+**阻塞与未验证（按优先级）**：
+
+1. **客户端鉴权接缝（最高优先级）**：Provider `internal/auth` 只认身份云**服务 JWT**（`aud: qtcloud-code`、scope `code:provider`）；Lite/Studio 提交的却是身份云**用户登录令牌**（`POST /oauth/token` password grant）。按代码路径，浏览器登录后调用 Provider 会被 `401`。需要在 Provider 增加用户令牌校验分支（推荐）或引入 BFF；方案须在 `provider/v0.1.0-alpha.10` 定案并测试。
+2. **assistant 线上闭环未回读**：Provider→pi（`QTCLOUD_PI_BASE_URL`）的会话创建、SSE 流式、`codebase/changes`、`codebase/apply` 尚未在线验证，直接影响「AI 生成应用」这一核心验收。
+3. **真实浏览器验收未做**：依赖 1、2；需另一浏览器访问发布链接并刷新后记录仍在。
+4. **发布收口未做**：CLI `v0.4.0-alpha.5` 未打 tag/crates 发布（需用户发令）；旧 `deliverable/contract/verification/submit` 面未删除（验收后）；Lite 入口 `index.html` 标题/meta 仍为旧「系统构成」文案。
+5. **Runner 平台债**：域名入口为 CDN 绕开 FC 自定义域名（ICP 校验），缓存全关（`ttl=0`），证书续期绑定依赖本机脚本；正式版前需收口或明确接受并在运维文档记录。
+
+**节奏结论**：实现面基本齐备，剩余工作集中在「鉴权接缝 + assistant 上线验证 + 浏览器验收 + 发布收口」；下一轮按 `v0.1.0-alpha.10`（Provider）→ `lite/v0.1.0-alpha.11` / `studio/v0.1.0-alpha.5` → `v0.1.0-beta.1` → 正式 `v0.1.0` 推进。
+
 ## 1. 目标架构与契约归属
 
 ```text
@@ -63,8 +77,13 @@ Runner（运行草稿/发布快照 + manifest + 记录 CRUD + 表单/表格）
 | 13 | `lite/v0.1.0-alpha.10` | lite | 应用详情闭环（对话 + 预览 + 发布） | [lite TODO](src/lite/TODO.md) |
 | 14 | `studio/v0.1.0-alpha.4` | studio | 应用级预览（读取 `preview_url`） | [studio TODO](src/studio/TODO.md) |
 | 15 | `site/v0.1.0-alpha.1` | site | 三个核心功能与底层说明文案改版 | [site TODO](src/site/TODO.md) |
-| 16 | `v0.1.0` 正式版 | provider / runner / lite / studio / site；cli `v0.4.0` | 满足根 ROADMAP §5 准入后由用户发令 | 各端 TODO「发布与收口」 |
-| 17 | `v0.2.0-alpha` 及以后 | 视范围 | Gitea 作为代码库正本（方案 B）、发布版本回退、破坏性契约收口 | 各端 TODO「后续」 |
+| 16 | `provider/v0.1.0-alpha.10` | provider | 身份云用户令牌接入（Lite/Studio）、assistant 线上闭环回读、契约核对 | [provider TODO](src/provider/TODO.md) |
+| 17 | `lite/v0.1.0-alpha.11` | lite | 真实登录全链路（创建 → 对话生成/写回 → 预览 → 发布）、入口文案修正 | [lite TODO](src/lite/TODO.md) |
+| 18 | `studio/v0.1.0-alpha.5` | studio | 真实登录后应用列表/预览验证 | [studio TODO](src/studio/TODO.md) |
+| 19 | `cli/v0.4.0-alpha.5` | cli | 打 tag 与 crates.io 发布（需用户发令）；令牌获取方式确认 | [cli TODO](src/cli/TODO.md) |
+| 20 | `v0.1.0-beta.1` | provider / runner / lite / studio / site（cli 0.4.0-beta.1，需发令） | 契约冻结；真实浏览器验收 `class-manager`；旧面删除；文档/README 收口 | 各端 TODO |
+| 21 | `v0.1.0` 正式版 | provider / runner / lite / studio / site；cli `v0.4.0` | 满足根 ROADMAP §5 准入后由用户发令 | 各端 TODO「发布与收口」 |
+| 22 | `v0.2.0-alpha` 及以后 | 视范围 | Gitea 作为代码库正本（方案 B）、发布版本回退、破坏性契约收口 | 各端 TODO「后续」 |
 
 ## 3. 跨端总验收节点
 
@@ -74,6 +93,7 @@ Runner（运行草稿/发布快照 + manifest + 记录 CRUD + 表单/表格）
 2. **cli `v0.4.0-alpha.5` 完成后**：`app create → pull → validate → push → run → publish` 本地/预发布跑通；mock 测试与错误分支全绿。
 3. **lite `v0.1.0-alpha.10`、studio `v0.1.0-alpha.4`、site `v0.1.0-alpha.1` 完成后**：应用列表/详情/对话写回/预览/发布与真实流程一致；site 文案与 `docs/intro` 一致。
 4. **正式 `v0.1.0` 前**：真实浏览器完成 `class-manager` 创建 → AI 生成 → 修改 → 预览 → 发布 → 另一浏览器访问并持久化记录的验收；文档/README 与实现一致。
+   > **当前依赖**：先完成 `provider/v0.1.0-alpha.10` 的用户令牌接入与 assistant 线上回读，再发 `lite/v0.1.0-alpha.11` / `studio/v0.1.0-alpha.5` 验证。
 
 ## 4. 预发布节奏与工程闸门
 
@@ -93,6 +113,8 @@ Runner（运行草稿/发布快照 + manifest + 记录 CRUD + 表单/表格）
 6. 发布前依赖检查失效，入口引用的静态资源缺失仍发布成功。
 7. provider / runner 未配置鉴权时业务路由仍可访问；未配置 `QTCLOUD_PI_BASE_URL` 时 assistant 误报可用。
 8. 旧 `deliverable` / `contract` / `verification` / `submit` 面在验收后被继续扩展，或重新成为主链路。
+9. 客户端用户登录后调用 Provider 仍 `401`（用户令牌未接入），或靠向浏览器下发服务凭据绕过。
+10. assistant 线上链路（provider → pi）未回读：无法由自然语言生成应用并写回代码库。
 
 ## 6. 发布与平台事项（跨端）
 
@@ -101,6 +123,8 @@ Runner（运行草稿/发布快照 + manifest + 记录 CRUD + 表单/表格）
 - runner 已完成预发布部署资源：FC 函数 `qtcloud-code-runner-prod`、私有存储桶 `qtcloud-code-runner`、CDN 域名 `run.code.cloud.quanttide.com` 与 CI tag 触发（`deploy-runner.yml`）；正式发布前做资源与证书续期收口。
 - 存储纪律：状态与发布快照进 Provider 桶；记录进 Runner 存储；`app.yaml` 与草稿不进镜像；环境隔离按既有平台约定。
 - 文档四分区（`intro / user-guide / dev-guide / api-references`）与实现同步；README 同步 MVP 定位与 `src/runner`。
+- 身份模型：服务令牌供 Runner/CLI/Agent，用户登录令牌供 Lite/Studio；两者均在 Provider 服务端验签，浏览器不持有服务凭据（用户令牌接入方案见 `provider/v0.1.0-alpha.10`）。
+- Runner 入口与证书：预发布用 CDN 回源 FC 触发器并关闭缓存；正式版前确认接受该方案或完成域名备案后切 FC 自定义域名，证书续期脚本纳入运维。
 
 ## 7. 各端 TODO 索引
 

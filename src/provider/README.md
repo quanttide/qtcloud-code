@@ -120,7 +120,7 @@ go run ./cmd/server
 
 - assistant 的 `app.yaml` 校验与旧面删除：旧 `deliverable` / `contract` / `verification` / `submit` 面冻结保留，MVP 验收后删除；
 - Runner 端与 `QTCLOUD_CODE_RUNNER_BASE_URL` 正式域名接入（预发布已接入 `run.code.cloud.quanttide.com`）；
-- 鉴权只认身份云服务账号令牌（`code:provider`），用户 JWT、租户与角色尚未接入；
+- 鉴权：已支持身份云服务账号令牌（`code:provider`）；身份云**用户登录令牌**（Lite/Studio）接入为 `v0.1.0-alpha.10` 待办（当前用户令牌会被 `401` 拒绝）；租户与角色尚未接入；
 - `Idempotency-Key`、文件版本历史与发布回退尚未实现（Gitea 正本为验收后方案 B）。
 
 ## 校验

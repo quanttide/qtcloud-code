@@ -23,6 +23,13 @@
 - [x] 测试：应用级预览、接口客户端与导航切换（注入假客户端）；保留架构测试
 - [x] 闸门：`cd src/studio && dart format --set-exit-if-changed lib test && flutter analyze && flutter test`
 
+### `v0.1.0-alpha.5`：真实登录与预览验证
+
+- [ ] 适配 Provider `v0.1.0-alpha.10` 的用户令牌接入（或 BFF 定案）；真实账号登录后 `/applications` 返回 200
+- [ ] 登录 → 选应用 → 预览 iframe / 新窗口 / 访问链接全链路验证
+- [ ] 401/403/错误提示复核；测试补用户令牌路径
+- [ ] 闸门：`cd src/studio && dart format --set-exit-if-changed lib test && flutter analyze && flutter test`；tag 触发 `release-studio.yml` 并线上回读
+
 ### 发布与收口
 
 - [ ] 文档 `docs/dev-guide/studio.md`、`docs/api-references/studio.md` 与实现对齐

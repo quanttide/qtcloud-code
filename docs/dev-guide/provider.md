@@ -3,6 +3,8 @@
 `src/provider` 是编程云服务端（Go）。MVP 目标下，它维护**代码库（Codebase）**与**应用（Application）**两个基本概念：代码库保存源码与 `app.yaml`，应用引用一个代码库并承接运行、发布与数据归属；接口细节见 [provider 接口参考](../api-references/provider.md)。
 
 > **迁移状态**：MVP 目标面已在 `v0.1.0-alpha.6` 落地：`codebase` 与代码库文件直挂 `/codebases/{codebase}/files`（`app.yaml` 写入按 `internal/manifest` 校验）、`applications`（`manifest` 投影、`run` / `publish`、发布前静态依赖检查与内部只读内容接口）、assistant `codebase` 上下文（`codebase/changes`、`codebase/apply`）。旧的 `codebase → deliverable → files`、`contract` / `verification` / 提交闸门与 assistant `deliverable` 上下文冻结，不再扩展，验收后删除。
+>
+> **已知接缝（待 `v0.1.0-alpha.10`）**：鉴权只认身份云服务 JWT（`aud: qtcloud-code`、scope `code:provider`），Lite/Studio 的用户登录令牌会被 `401`；需在 `internal/auth` 增加用户令牌验签分支或改由 BFF 统一换取。assistant 线上链路（provider → pi）尚未回读。
 
 ## 目标定位
 

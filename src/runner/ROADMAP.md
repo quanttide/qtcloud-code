@@ -25,8 +25,8 @@
 
 ## 3. 已发布事实基线
 
-- 尚未建立 `src/runner` 代码与版本/tag；当前仓库只有规划文档。
-- 现有 Lite/Studio 仅单文件 HTML `srcdoc` 预览，无真实运行环境。
+- 最新预发布 `runner/v0.1.0-alpha.4`（已部署到 `https://run.code.cloud.quanttide.com`）：`/preview` `/a` 静态服务与内容交付协议、manifest 校验、记录 CRUD（file/OSS）、薄 SDK 与标准视图、client_credentials 服务令牌。
+- 平台事实：入口为 CDN 回源 FC HTTP 触发器（FC 自定义域名受 `InvalidICPLicense` 限制），CDN 缓存关闭 `ttl=0`；平台收口见 [TODO.md](TODO.md)。
 
 ## 4. 正式版规划（业务结果；版本号为建议，由用户拍板）
 

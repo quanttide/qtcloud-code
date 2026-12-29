@@ -31,6 +31,14 @@
 - [x] 测试：应用列表、创建应用、对话写回、预览地址展示、发布并展示链接；错误提示本地化
 - [x] 闸门：`cd src/lite && npm test && npm run lint && npm run build`（oxlint 仅保留 2 条 effect setState 提示性 warning，0 error）
 
+### `v0.1.0-alpha.11`：真实登录与全链路
+
+- [ ] 适配 Provider `v0.1.0-alpha.10` 的用户令牌接入（或 BFF 定案）；确认登录后无需手工输入服务令牌即可工作
+- [ ] 入口文案清理：`src/lite/index.html` 的 title / meta 从旧「系统构成」改为编程云 MVP 定位
+- [ ] 与 Provider 联调真实链路：登录 → 创建应用 → 发送需求（assistant SSE）→ 写回变更 → 预览 → 发布 → 访问链接
+- [ ] 未登录/令牌过期/错误码提示复核；测试补用户令牌路径
+- [ ] 闸门与部署回读（`lite/*` tag）
+
 ### 发布与收口
 
 - [x] CHANGELOG 定版；tag 触发 `deploy-lite.yml` 并线上回读（`lite/v0.1.0-alpha.10`）
