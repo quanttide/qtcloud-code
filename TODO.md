@@ -2,9 +2,9 @@
 
 > **文件分工（2026-12-29）**
 > - **[ROADMAP.md](ROADMAP.md)**：业务目标分解、每个**正式版**的业务结果与准入。
-> - **本 TODO**：把业务结果翻译成跨端的**技术实现任务、数据/端点契约、预发布列车（alpha/beta/rc）节奏与工程闸门**。端内细单：[provider](src/provider/TODO.md) · [runner](src/runner/TODO.md) · [lite](src/lite/TODO.md) · [cli](src/cli/TODO.md) · [studio](src/studio/TODO.md) · [site](src/site/TODO.md)。
+> - **本 TODO**：把业务结果翻译成跨端的**技术实现任务、数据/端点契约、预发布版本批次（alpha/beta/rc）节奏与工程闸门**。端内细单：[provider](src/provider/TODO.md) · [runner](src/runner/TODO.md) · [lite](src/lite/TODO.md) · [cli](src/cli/TODO.md) · [studio](src/studio/TODO.md) · [site](src/site/TODO.md)。
 >
-> **授权边界**：已授权调整各 scope 的 ROADMAP/TODO（规划层）。版本号、列车安排是建议；改代码可按任务推进，但改版本字段、打 tag、部署、terraform apply、生产迁移属发布动作：预发布批次本地闸门绿后按既有授权发 alpha/beta 并线上回读，正式 tag 与生产变更需用户发令。
+> **授权边界**：已授权调整各 scope 的 ROADMAP/TODO（规划层）。版本号、版本批次安排是建议；改代码可按任务推进，但改版本字段、打 tag、部署、terraform apply、生产迁移属发布动作：预发布批次本地闸门绿后按既有授权发 alpha/beta 并线上回读，正式 tag 与生产变更需用户发令。
 
 ## 0. 当前技术基线（磁盘 + 线上事实）
 
@@ -54,22 +54,22 @@ Runner（运行草稿/发布快照 + manifest + 记录 CRUD + 表单/表格）
 - 内容交付协议：借鉴学习云——流式、Range/206、ETag/304、扩展名定 `Content-Type`（HTML 严格 `text/html`）、`nosniff`、`inline`、路径穿越拒绝、元文件不暴露、`/preview` 短缓存/`/a` 长缓存、SPA 回退仅无扩展名路径。
 - 内容来源抽象为接口：MVP 读 Provider 草稿/快照；后续可替换为 Gitea ref（方案 B）。
 
-## 2. 预发布列车总览（技术批次 → 支撑的正式业务版）
+## 2. 预发布版本批次总览（版本号 → 支撑的正式业务版）
 
-> 技术批次是**实现与预发布节奏**，不是正式发版号。一个正式版由若干 alpha/beta 列车累积，业务验收通过后由用户发令切正式。
+> 预发布版本是**实现节奏**，不是正式发版号。一个正式版由若干 alpha/beta 版本累积，业务验收通过后由用户发令切正式。
 
-| 技术列车 | 预发布建议号 | 技术目标（完成定义） | 支撑的正式业务版 |
+| 版本批次 | 涉及端与建议版本号 | 技术目标（完成定义） | 支撑的正式业务版 |
 | :-- | :-- | :-- | :-- |
-| **T1 应用闭环** | provider `v0.1.0-alpha.6` 起；runner `v0.1.0-alpha.1` 起 | provider：代码库文件直挂、applications、assistant 改 `codebase` 上下文、`run`/`publish`、静态依赖检查；runner：多文件静态服务、manifest、记录 CRUD、视图/SDK、端到端 | `v0.1.0` |
-| **T2 客户端入口** | lite `v0.1.0-alpha.9` 起；cli `v0.4.0-alpha.3` 起；studio `v0.1.0-alpha.4` 起；site `v0.1.0-alpha.1` 起 | lite 应用列表/详情（对话+预览+发布）；cli `app` 命令组；studio 应用级预览；site 三核心功能改版 | `v0.1.0` |
-| **T3 MVP 验收与收口** | 正式 `v0.1.0`（用户发令）；cli `v0.4.0` | class-manager 全链路测试与浏览器验收；文档/README 同步；runner 部署、域名与网关；验收后删除旧面 | 正式 `v0.1.0` |
-| **T4 验收后演进**（远景） | 视范围进 `v0.2.0-alpha` | Gitea 作为代码库正本（方案 B）、发布版本回退、破坏性契约收口 | 正式 `v0.2.0`（需发令） |
+| **应用闭环** | provider `v0.1.0-alpha.6` 起；runner `v0.1.0-alpha.1` 起 | provider：代码库文件直挂、applications、assistant 改 `codebase` 上下文、`run`/`publish`、静态依赖检查；runner：多文件静态服务、manifest、记录 CRUD、视图/SDK、端到端 | `v0.1.0` |
+| **客户端入口** | lite `v0.1.0-alpha.9` 起；cli `v0.4.0-alpha.3` 起；studio `v0.1.0-alpha.4` 起；site `v0.1.0-alpha.1` 起 | lite 应用列表/详情（对话+预览+发布）；cli `app` 命令组；studio 应用级预览；site 三核心功能改版 | `v0.1.0` |
+| **MVP 验收与收口** | 正式 `v0.1.0`（用户发令）；cli `v0.4.0` | class-manager 全链路测试与浏览器验收；文档/README 同步；runner 部署、域名与网关；验收后删除旧面 | 正式 `v0.1.0` |
+| **验收后演进**（远景） | 视范围进 `v0.2.0-alpha` | Gitea 作为代码库正本（方案 B）、发布版本回退、破坏性契约收口 | 正式 `v0.2.0`（需发令） |
 
 > 现有版本线：provider、lite、studio 走 `0.1.0-alpha.N`；cli 走 `0.4.0-alpha.N`；site、runner 为新建 `0.1.0-alpha.N`。不续已终止的旧预发布线。
 
-## 3. 各列车技术任务（可勾选，明细见各端 TODO）
+## 3. 各版本批次技术任务（可勾选，明细见各端 TODO）
 
-### T1 应用闭环
+### provider v0.1.0-alpha.6 / runner v0.1.0-alpha.1：应用闭环
 
 **provider**（详见 [src/provider/TODO.md](src/provider/TODO.md)）
 - [ ] `/codebases/{codebase}/files` 直挂文件路由（列表/读/写/删，ETag/`If-Match`/16 MiB）
@@ -86,7 +86,7 @@ Runner（运行草稿/发布快照 + manifest + 记录 CRUD + 表单/表格）
 - [ ] 表单/表格视图协议与薄 SDK 最小集合
 - [ ] 测试与 class-manager 端到端
 
-### T2 客户端入口
+### lite v0.1.0-alpha.9 / cli v0.4.0-alpha.3 / studio v0.1.0-alpha.4 / site v0.1.0-alpha.1：客户端入口
 
 **lite**（详见 [src/lite/TODO.md](src/lite/TODO.md)）
 - [ ] 应用列表页、创建应用流程
@@ -104,7 +104,7 @@ Runner（运行草稿/发布快照 + manifest + 记录 CRUD + 表单/表格）
 **site**（详见 [src/site/TODO.md](src/site/TODO.md)）
 - [ ] 首屏定位与三个核心功能、底层说明、入口链接改版；移除旧六项能力文案
 
-### T3 MVP 验收与收口
+### 正式 v0.1.0（需用户发令）：MVP 验收与收口
 
 **客观验收**
 - [ ] provider 集成测试：代码库文件、applications、assistant 写回、publish 快照与检查、鉴权矩阵、路径安全
@@ -119,7 +119,7 @@ Runner（运行草稿/发布快照 + manifest + 记录 CRUD + 表单/表格）
 - [ ] 各端版本字段/CHANGELOG/文档对齐；正式 tag 由用户发令
 - [ ] 验收后删除旧 `deliverable` / `contract` / `verification` / `submit` 面与对应测试，README/CHANGELOG/ROADMAP 收口
 
-### T4 验收后演进（另立，不阻塞 MVP）
+### v0.2.0-alpha 及以后（另立，不阻塞 MVP）
 
 - [ ] Gitea 代码库正本方案 B：`qtcloud-gitea` 网关、写入机器人与独立组织就绪后，代码库绑定 `repo` 与分支、发布为不可变 ref
 - [ ] 发布版本回退与历史

@@ -3,7 +3,7 @@
 > **文件分工（2026-12-29）**
 > - 本 ROADMAP：Site 为谁创造什么价值、边界与正式版规划。
 > - [TODO.md](TODO.md)：页面内容、文案改版、构建与发布任务。
-> - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局技术列车见根 [TODO.md](../../TODO.md)。
+> - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局版本批次见根 [TODO.md](../../TODO.md)。
 
 `src/site` 是编程云介绍页（Vite + React + TypeScript，部署 `code.cloud.quanttide.com`）。
 

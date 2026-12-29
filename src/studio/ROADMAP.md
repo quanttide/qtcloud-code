@@ -3,7 +3,7 @@
 > **文件分工（2026-12-29）**
 > - 本 ROADMAP：Studio 为谁创造什么业务价值、边界与正式版规划。
 > - [TODO.md](TODO.md)：页面/组件/API 对接、测试、alpha/beta 预发布任务与发布闸门。
-> - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局技术列车见根 [TODO.md](../../TODO.md)。
+> - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局版本批次见根 [TODO.md](../../TODO.md)。
 
 `src/studio` 是编程云工作台（Flutter Web，包名 `qtcloud_code_studio`，部署 `studio.code.cloud.quanttide.com`）。MVP 下它**不是用户主入口**，定位为内部预览/调试工具与认知资料页。
 

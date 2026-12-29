@@ -1,6 +1,6 @@
 # provider TODO（技术实现与预发布任务）
 
-> **分工（2026-12-29）**：本文件承载 provider **技术实现与预发布任务**（模型/端点/存储/测试/迁移/alpha-beta）；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局列车见根 [TODO.md](../../TODO.md)。
+> **分工（2026-12-29）**：本文件承载 provider **技术实现与预发布任务**（模型/端点/存储/测试/迁移/alpha-beta）；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局版本批次见根 [TODO.md](../../TODO.md)。
 
 ## 当前基线
 

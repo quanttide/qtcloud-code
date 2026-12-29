@@ -1,6 +1,6 @@
 # site TODO（技术实现与预发布任务）
 
-> **分工（2026-12-29）**：本文件承载 Site **技术实现与预发布任务**；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局列车见根 [TODO.md](../../TODO.md)。
+> **分工（2026-12-29）**：本文件承载 Site **技术实现与预发布任务**；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局版本批次见根 [TODO.md](../../TODO.md)。
 
 ## 当前基线
 

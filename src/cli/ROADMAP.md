@@ -3,7 +3,7 @@
 > **文件分工（2026-12-29）**
 > - 本 ROADMAP：CLI 为谁创造什么业务价值、支撑哪些**正式版业务结果**与正式版规划。
 > - [TODO.md](TODO.md)：`app` 命令组/客户端/测试、alpha/beta 预发布任务与发布闸门。
-> - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局技术列车见根 [TODO.md](../../TODO.md)。
+> - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局版本批次见根 [TODO.md](../../TODO.md)。
 
 `src/cli` 是编程云命令行（Rust，包名 `qtcloud-code-cli`，二进制 `qtcloud-code`）。MVP 下它的主职责是**供 AI Agent 创建、修改、运行和发布应用**；既有质量分析与取证命令保留为开发辅助。
 

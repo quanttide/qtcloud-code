@@ -3,7 +3,7 @@
 > **文件分工（2026-12-29）**
 > - 本 ROADMAP：Lite 的读者价值、业务边界与正式版规划。
 > - [TODO.md](TODO.md)：页面/组件/取数、测试、alpha/beta 预发布任务与发布闸门。
-> - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局技术列车见根 [TODO.md](../../TODO.md)。
+> - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局版本批次见根 [TODO.md](../../TODO.md)。
 
 `src/lite` 是编程云 Lite（Vite + React + TypeScript，部署 `lite.code.cloud.quanttide.com`）：普通用户创建、修改、预览、发布应用的工作台。
 

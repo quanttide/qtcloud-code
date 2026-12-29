@@ -3,7 +3,7 @@
 > **文件分工（2026-12-29）**
 > - 本 ROADMAP：provider 为谁创造什么业务价值、支撑哪些**正式版业务结果**、已发布事实与正式版规划。
 > - [TODO.md](TODO.md)：资源/字段/端点/鉴权契约、模型与存储、alpha/beta 预发布任务、测试与迁移。
-> - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局技术列车见根 [TODO.md](../../TODO.md)。
+> - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局版本批次见根 [TODO.md](../../TODO.md)。
 
 `qtcloud-code` 服务端（`src/provider/`，Go，根路径 REST）。它维护**代码库（Codebase）**与**应用（Application）**两个基本概念，是 AI 对话修改代码、应用运行与发布的承载方；自身不提供界面。
 
