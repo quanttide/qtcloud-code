@@ -2,7 +2,7 @@
 
 `src/runner` 是 MVP 新增的最小运行环境（Go 实现）：让生成的应用真正跑起来，并自带一层显性化的表单/表格与记录存储。它**不依赖办公云**，借鉴的是办公云把结构显性化的思路。
 
-> **状态**：`v0.1.0-alpha.3` 已实现 Go 工程骨架、Provider 内容来源、`/preview` `/a` 静态服务（内容交付协议）、manifest 校验与 `/api/{app}/schema`、记录存储（file / OSS）与记录 CRUD、薄 JS SDK（`__sdk.js`）与标准视图页面（`__views/{view}`）；FC/桶/域名与 CI 部署配置待确认后补。接口与 manifest 规范见 [runner 接口参考](../api-references/runner.md)。
+> **状态**：`v0.1.0-alpha.4` 已实现 Go 工程骨架、Provider 内容来源（支持 `client_credentials` 换取服务令牌）、`/preview` `/a` 静态服务（内容交付协议）、manifest 校验与 `/api/{app}/schema`、记录存储（file / OSS）与记录 CRUD、薄 JS SDK（`__sdk.js`）与标准视图页面（`__views/{view}`）；已部署到 FC 3.0 函数 `qtcloud-code-runner-prod` + 私有桶 `qtcloud-code-runner` + CDN 域名 `https://run.code.cloud.quanttide.com`（`runner/*` tag 触发 `deploy-runner.yml`）。接口与 manifest 规范见 [runner 接口参考](../api-references/runner.md)。
 
 ## 职责
 
@@ -101,8 +101,17 @@ MVP 以「声明式视图 + 薄 SDK」为最小集合，不做可视化编辑器
 | `QTCLOUD_CODE_STORE_DRIVER` / `QTCLOUD_CODE_STORE_PATH` | 记录存储驱动（`file` / `oss`）与数据目录或桶名（`applications/<app>/records/...`） |
 | `QTCLOUD_CODE_OSS_ENDPOINT` / `QTCLOUD_CODE_OSS_ACCESS_KEY_ID` / `_SECRET` | oss 驱动端点与凭据 |
 | `QTCLOUD_CODE_PROVIDER_BASE_URL` | 读取应用元数据/快照的 Provider 基址 |
-| `QTCLOUD_CODE_AUTH_*` | 服务间鉴权配置 |
+| `QTCLOUD_CODE_AUTH_CLIENT_ID` / `_CLIENT_SECRET` / `QTCLOUD_CODE_AUTH_TOKEN_URL` | 服务账号凭据，按 `client_credentials` 换取 15 分钟服务令牌（`scope code:provider`）；生产由仓库 secrets 注入 |
+| `QTCLOUD_CODE_PROVIDER_TOKEN` | 静态服务令牌（未配客户端凭据时的回退，适合本地联调） |
 | `QTCLOUD_CODE_RUNNER_PUBLIC_BASE` | 生成访问链接时使用的外部基址 |
+
+## 部署（预发布）
+
+- 入口：`https://run.code.cloud.quanttide.com`（CDN 加速域名，回源 FC HTTP 触发器；源站 Host 设为触发器域名，缓存统一关闭 `ttl=0`）；FC 自定义域名因域名备案到阿里云账号的校验未通过而不用。
+- 记录存储：私有 OSS 桶 `qtcloud-code-runner`（`QTCLOUD_CODE_STORE_DRIVER=oss`）。
+- 发布：推 `runner/*` tag 触发 `.github/workflows/deploy-runner.yml`（go vet/test → 构建镜像推 ACR → `terraform apply -target` → 回读 `/healthz`）。
+- 证书：`~/.acme.sh/run.code.cloud.quanttide.com_ecc`，续期绑定脚本 `~/.acme.sh/deploy-cdn-cert-code-cloud-run.sh`。
+- 基础设施定义见 `manifests/terraform/runner.tf`。
 
 ## 验收
 

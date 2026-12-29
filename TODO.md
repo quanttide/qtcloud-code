@@ -11,16 +11,18 @@
 
 | 端 | 版本字段 | 最新 tag | 已有技术能力 |
 | :-- | :-- | :-- | :-- |
-| provider | 无常驻版本文件（CHANGELOG 定版） | `provider/v0.1.0-alpha.7` | `codebase` 与代码库文件直挂、`applications`、`run` / `publish`、内部只读内容接口、assistant `codebase` 上下文、身份云服务 JWT、file/OSS 存储；旧 `codebase → deliverable → files` 面冻结 |
+| provider | 无常驻版本文件（CHANGELOG 定版） | `provider/v0.1.0-alpha.9` | `codebase` 与代码库文件直挂、`applications`、`run` / `publish`、内部只读内容接口、assistant `codebase` 上下文、身份云服务 JWT、file/OSS 存储；`QTCLOUD_CODE_RUNNER_BASE_URL` 指向 `https://run.code.cloud.quanttide.com`；旧 `codebase → deliverable → files` 面冻结 |
 | lite | 无版本字段（CHANGELOG 定版 `0.1.0-alpha.10`） | `lite/v0.1.0-alpha.8`（新版本未发 tag） | 应用工作台：应用列表、创建（含首条需求）、详情（对话写回 + Runner iframe 预览 + 发布链接）、身份云登录 |
 | studio | `pubspec.yaml` = `0.1.0-alpha.4` | `studio/v0.1.0-alpha.3`（新版本未发 tag） | 侧边导航「预览」「架构」、身份云登录、架构图、应用级预览（`preview_url` iframe + 状态/访问链接） |
 | cli | `Cargo.toml` = `0.4.0-alpha.5` | `cli/v0.4.0-alpha.2`（新版本未发 tag） | `app create/list/pull/push/validate/run/publish`；audit / review / reflect / assess / scaffold / refactor / contract |
 | site | 无版本字段（CHANGELOG 定版 `0.1.0-alpha.2`） | `site/v0.1.0-alpha.2` | 三核心功能与底层说明介绍页（Lite / CLI / 文档入口）；已部署并线上回读 |
-| runner | 无版本字段（CHANGELOG 定版） | 无（部署时打 tag） | `src/runner`：`v0.1.0-alpha.3` 静态服务、manifest 校验、`/api/{app}/schema`、记录存储（file/OSS）与 CRUD、薄 SDK 与标准视图、班级管理端到端 |
+| runner | 无版本字段（CHANGELOG 定版） | `runner/v0.1.0-alpha.4` | 静态服务、manifest 校验、`/api/{app}/schema`、记录存储（file/OSS）与 CRUD、薄 SDK 与标准视图、class-manager 端到端、client_credentials 服务令牌；已部署到 FC + 私有桶 + CDN 域名 `run.code.cloud.quanttide.com` |
 
-线上事实：provider、lite、studio、site 已有预发布部署链路（`deploy-provider.yml`、`deploy-lite.yml`、`release-studio.yml`、`deploy-site.yml`）；runner 尚未建仓/建桶/建域名。
+线上事实：provider、lite、studio、site、runner 均有预发布部署链路（`deploy-provider.yml`、`deploy-lite.yml`、`release-studio.yml`、`deploy-site.yml`、`deploy-runner.yml`）；runner 已建 FC 函数、私有桶 `qtcloud-code-runner`、CDN 域名并回读核心路径。
 
-provider `v0.1.0-alpha.7` 已部署并回读：`/healthz` 200、新旧路由返回鉴权 401；新增 15 条路由已登记到共享 API 网关（2026-12-29，DeployApi RELEASE）并回读均为鉴权 401（网关路径参数 `{path}` 仅单段，多段路径以 `%2F` 编码）。
+provider `v0.1.0-alpha.9` 已部署并回读：`/healthz` 200、新旧路由返回鉴权 401；新增 15 条路由已登记到共享 API 网关（2026-12-29，DeployApi RELEASE）并回读均为鉴权 401（网关路径参数 `{path}` 仅单段，多段路径以 `%2F` 编码）。
+
+runner `v0.1.0-alpha.4` 已部署并回读：`https://run.code.cloud.quanttide.com/healthz` 200；`/preview/class-manager/`、`/a/class-manager/`、`__sdk.js`、`__views/*`、`/api/class-manager/schema` 与记录 CRUD（创建班级/学员/记录并查询）经 CDN 全链路通过；`class-manager` 已由 provider `run`/`publish` 产出预览与访问链接并验证。入口为 CDN 回源 FC HTTP 触发器（FC 自定义域名要求域名备案到阿里云账号报 `InvalidICPLicense`），CDN 缓存关闭（`ttl=0`）并设 Host 为触发器域名。
 
 ## 1. 目标架构与契约归属
 
@@ -51,21 +53,24 @@ Runner（运行草稿/发布快照 + manifest + 记录 CRUD + 表单/表格）
 | 3 | `runner/v0.1.0-alpha.2` | runner | `app.yaml` manifest 校验与记录存储/CRUD | [runner TODO](src/runner/TODO.md) |
 | 4 | `runner/v0.1.0-alpha.3` | runner | 表单/表格视图与薄 SDK、class-manager 端到端 | [runner TODO](src/runner/TODO.md) |
 | 5 | `provider/v0.1.0-alpha.7` | provider | 验收加固、错误码补测、文档对齐与发布回读 | [provider TODO](src/provider/TODO.md) |
-| 6 | `cli/v0.4.0-alpha.3` | cli | Provider 客户端 + `app create` / `app list` | [cli TODO](src/cli/TODO.md) |
-| 7 | `cli/v0.4.0-alpha.4` | cli | `app pull` / `app push` / `app validate` | [cli TODO](src/cli/TODO.md) |
-| 8 | `cli/v0.4.0-alpha.5` | cli | `app run` / `app publish`、测试与文档 | [cli TODO](src/cli/TODO.md) |
-| 9 | `lite/v0.1.0-alpha.9` | lite | 应用列表、创建应用与 API 客户端迁移 | [lite TODO](src/lite/TODO.md) |
-| 10 | `lite/v0.1.0-alpha.10` | lite | 应用详情闭环（对话 + 预览 + 发布） | [lite TODO](src/lite/TODO.md) |
-| 11 | `studio/v0.1.0-alpha.4` | studio | 应用级预览（读取 `preview_url`） | [studio TODO](src/studio/TODO.md) |
-| 12 | `site/v0.1.0-alpha.1` | site | 三个核心功能与底层说明文案改版 | [site TODO](src/site/TODO.md) |
-| 13 | `v0.1.0` 正式版 | provider / runner / lite / studio / site；cli `v0.4.0` | 满足根 ROADMAP §5 准入后由用户发令 | 各端 TODO「发布与收口」 |
-| 14 | `v0.2.0-alpha` 及以后 | 视范围 | Gitea 作为代码库正本（方案 B）、发布版本回退、破坏性契约收口 | 各端 TODO「后续」 |
+| 6 | `runner/v0.1.0-alpha.4` | runner | client_credentials 服务令牌 + FC 函数/私有桶/CDN 域名部署与回读 | [runner TODO](src/runner/TODO.md) |
+| 7 | `provider/v0.1.0-alpha.8` | provider | 部署注入 `QTCLOUD_CODE_RUNNER_BASE_URL=https://run.code.cloud.quanttide.com` | [provider TODO](src/provider/TODO.md) |
+| 8 | `provider/v0.1.0-alpha.9` | provider | 发布前依赖检查忽略 Runner 注入路径（`__sdk.js`、`__views/`） | [provider TODO](src/provider/TODO.md) |
+| 9 | `cli/v0.4.0-alpha.3` | cli | Provider 客户端 + `app create` / `app list` | [cli TODO](src/cli/TODO.md) |
+| 10 | `cli/v0.4.0-alpha.4` | cli | `app pull` / `app push` / `app validate` | [cli TODO](src/cli/TODO.md) |
+| 11 | `cli/v0.4.0-alpha.5` | cli | `app run` / `app publish`、测试与文档 | [cli TODO](src/cli/TODO.md) |
+| 12 | `lite/v0.1.0-alpha.9` | lite | 应用列表、创建应用与 API 客户端迁移 | [lite TODO](src/lite/TODO.md) |
+| 13 | `lite/v0.1.0-alpha.10` | lite | 应用详情闭环（对话 + 预览 + 发布） | [lite TODO](src/lite/TODO.md) |
+| 14 | `studio/v0.1.0-alpha.4` | studio | 应用级预览（读取 `preview_url`） | [studio TODO](src/studio/TODO.md) |
+| 15 | `site/v0.1.0-alpha.1` | site | 三个核心功能与底层说明文案改版 | [site TODO](src/site/TODO.md) |
+| 16 | `v0.1.0` 正式版 | provider / runner / lite / studio / site；cli `v0.4.0` | 满足根 ROADMAP §5 准入后由用户发令 | 各端 TODO「发布与收口」 |
+| 17 | `v0.2.0-alpha` 及以后 | 视范围 | Gitea 作为代码库正本（方案 B）、发布版本回退、破坏性契约收口 | 各端 TODO「后续」 |
 
 ## 3. 跨端总验收节点
 
 细节在对应端 TODO；根目录只定义检查节点：
 
-1. **provider `v0.1.0-alpha.6` + runner `v0.1.0-alpha.1`～`alpha.3` 完成后**：provider 与 runner 全路由集成测试全绿（鉴权矩阵、发布快照与草稿隔离、静态交付协议、manifest、记录校验与隔离、路径安全）；`class-manager` 可在 `/preview` 创建班级、登记学员、查询记录。
+1. **provider `v0.1.0-alpha.6` + runner `v0.1.0-alpha.1`～`alpha.4` 完成后**：provider 与 runner 全路由集成测试全绿（鉴权矩阵、发布快照与草稿隔离、静态交付协议、manifest、记录校验与隔离、路径安全）；`class-manager` 可在 `/preview` 创建班级、登记学员、查询记录，并经预发布域名走通 `run`/`publish`。
 2. **cli `v0.4.0-alpha.5` 完成后**：`app create → pull → validate → push → run → publish` 本地/预发布跑通；mock 测试与错误分支全绿。
 3. **lite `v0.1.0-alpha.10`、studio `v0.1.0-alpha.4`、site `v0.1.0-alpha.1` 完成后**：应用列表/详情/对话写回/预览/发布与真实流程一致；site 文案与 `docs/intro` 一致。
 4. **正式 `v0.1.0` 前**：真实浏览器完成 `class-manager` 创建 → AI 生成 → 修改 → 预览 → 发布 → 另一浏览器访问并持久化记录的验收；文档/README 与实现一致。
@@ -93,7 +98,7 @@ Runner（运行草稿/发布快照 + manifest + 记录 CRUD + 表单/表格）
 
 - 预发布 tag 触发真实部署：发布后必须线上回读（FC/OSS/CDN bundle）；冷启动 502 按既有重试判断，不把一次 504 当故障。
 - provider 新增路由需在网关登记并回读；生产网关与 terraform 变更需用户发令。
-- runner 为新增端位：需新增部署资源、私有存储桶/前缀、访问域名与 CI tag 触发；正式发布前完成。
+- runner 已完成预发布部署资源：FC 函数 `qtcloud-code-runner-prod`、私有存储桶 `qtcloud-code-runner`、CDN 域名 `run.code.cloud.quanttide.com` 与 CI tag 触发（`deploy-runner.yml`）；正式发布前做资源与证书续期收口。
 - 存储纪律：状态与发布快照进 Provider 桶；记录进 Runner 存储；`app.yaml` 与草稿不进镜像；环境隔离按既有平台约定。
 - 文档四分区（`intro / user-guide / dev-guide / api-references`）与实现同步；README 同步 MVP 定位与 `src/runner`。
 

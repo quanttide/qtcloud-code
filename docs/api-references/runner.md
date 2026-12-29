@@ -2,7 +2,7 @@
 
 `src/runner` 是编程云 MVP 的最小运行环境：运行应用草稿/发布快照、读取 `app.yaml` 结构声明、提供记录 CRUD 与表单/表格能力。草稿文件来自应用绑定的代码库，发布快照与记录归应用。**不依赖办公云**，记录存储与视图渲染都在编程云内部完成。
 
-> **状态**：`v0.1.0-alpha.3` 已实现 `/preview/{app}/...`、`/a/{app}/...` 静态服务、`/healthz`、`/api/{app}/schema`、记录 CRUD（`invalid_manifest` / `invalid_record` 带 `details`）、薄 SDK（`/preview|a/{app}/__sdk.js`）与标准视图页面（`/preview|a/{app}/__views/{view}`）；FC/桶/域名与 CI 部署待确认后补。开发说明见 [runner 开发指南](../dev-guide/runner.md)。
+> **状态**：`v0.1.0-alpha.4` 已实现 `/preview/{app}/...`、`/a/{app}/...` 静态服务、`/healthz`、`/api/{app}/schema`、记录 CRUD（`invalid_manifest` / `invalid_record` 带 `details`）、薄 SDK（`/preview|a/{app}/__sdk.js`）与标准视图页面（`/preview|a/{app}/__views/{view}`）；部署入口 `https://run.code.cloud.quanttide.com`。开发说明见 [runner 开发指南](../dev-guide/runner.md)。
 
 ## 基础信息
 

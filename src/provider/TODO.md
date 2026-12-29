@@ -4,7 +4,7 @@
 
 ## 当前基线
 
-- 版本：`0.1.0-alpha.7`（`provider/v0.1.0-alpha.7`）；无常驻版本文件，以 CHANGELOG 定版。
+- 版本：`0.1.0-alpha.9`（`provider/v0.1.0-alpha.9`）；无常驻版本文件，以 CHANGELOG 定版。
 - 已有：`codebase` 与代码库文件直挂、`applications`、`run` / `publish`、内部只读内容接口、assistant `codebase` 上下文、身份云服务 JWT、file/OSS 存储，以及冻结的旧面 `codebase → deliverable → files`、`/contract`、`verification`、`submit`。
 - 旧面冻结，不再扩展；MVP 验收后删除。
 
@@ -13,7 +13,7 @@
 - **代码库文件直挂**：`GET /codebases/{codebase}/files`、`GET/PUT/DELETE /codebases/{codebase}/files/{path...}`（`ETag`/`If-Match`、单文件 16 MiB、路径拒绝空段/`.`/`..`/反斜杠；写 `app.yaml` 校验 manifest）。
 - **应用**：`GET/POST /applications`、`GET/DELETE /applications/{app}`；字段 `name/title/description/codebase/manifest/status/preview_url/access_url/published/created_at/updated_at`；`codebase` 缺省等于 `name`，不存在则一并创建；删除应用不删除代码库。
 - **运行/发布**：`POST /applications/{app}/run` 返回 Runner 预览地址；`POST /applications/{app}/publish` 冻结绑定代码库当前草稿到 `applications/<app>/published/<version>/`，更新发布指针，返回 `{app, version, url, published_at}`。
-- **发布前检查**：`app.yaml` 合法且 `name` 与应用一致；入口 `index.html` 存在；入口引用的相对路径资源存在（文本匹配，不执行脚本）。
+- **发布前检查**：`app.yaml` 合法且 `name` 与应用一致；入口 `index.html` 存在；入口引用的相对路径资源存在（文本匹配，不执行脚本；Runner 运行时注入的 `__sdk.js` 与 `__views/` 除外）。
 - **assistant**：请求体 `{message, codebase}`；`GET .../codebase/changes?codebase=`；`POST .../codebase/apply`（`{codebase}`）；同步 `codebases/<codebase>/files/`。
 - **Runner 内容来源**：Provider 提供内部只读内容接口（服务令牌鉴权），供 Runner 按应用读取绑定代码库草稿、发布快照与 `manifest`；凭据只留 Provider。
 - **配置**：新增 `QTCLOUD_CODE_RUNNER_BASE_URL`；未配置 `QTCLOUD_PI_BASE_URL` 时 assistant 不启用。
@@ -37,6 +37,12 @@
 - [x] `APIDOC`：`docs/api-references/provider.md` 与实现对齐（目标面从「待实现」改为已实现）
 - [x] CHANGELOG 定版；tag 触发 `deploy-provider.yml` 并线上回读
 - [x] 网关登记新增路由（`/applications*`、`/codebases/{codebase}/files*`、`/internal/*`、assistant `codebase/*`）并线上回读为鉴权 401（2026-12-29 已建 15 条并 DeployApi RELEASE，回读均为 401；网关路径参数 `{path}` 仅单段，多段路径以 `%2F` 编码）
+
+### `v0.1.0-alpha.8` / `alpha.9`：Runner 接入修正
+
+- [x] 部署注入 `QTCLOUD_CODE_RUNNER_BASE_URL=https://run.code.cloud.quanttide.com`（`provider.tf` + `runner_base_url` 变量）
+- [x] 发布前入口依赖检查忽略 Runner 注入路径（`__sdk.js`、`__views/`）并补测试
+- [x] 预发布线上验证：`run`/`publish` 产出 `run.code.cloud.quanttide.com` 链接，`class-manager` 发布成功
 
 ### 验收后清理（另立批次，MVP 验收后执行）
 

@@ -4,8 +4,8 @@
 
 ## 当前基线
 
-- 版本：`0.1.0-alpha.3`（`src/runner/CHANGELOG.md` 定版；尚未打 tag、未部署）；无版本字段。
-- 已有：Go 工程骨架、`/healthz`、Provider 只读内容来源（`internal/provider`）、`/preview/{app}/...` 与 `/a/{app}/...` 静态服务与内容交付协议、`app.yaml` manifest 解析校验（`internal/manifest`）、`/api/{app}/schema`、记录存储（file / OSS）与记录 CRUD API、薄 JS SDK（`__sdk.js`）与标准视图页面（`__views/{view}`）、`testdata/class-manager` 样例与端到端测试、`Dockerfile`。
+- 版本：`0.1.0-alpha.4`（`src/runner/CHANGELOG.md` 定版；已打 `runner/v0.1.0-alpha.4` 并部署到 `run.code.cloud.quanttide.com`）；无版本字段。
+- 已有：Go 工程骨架、`/healthz`、Provider 只读内容来源（`internal/provider`，支持 `client_credentials` 换取服务令牌）、`/preview/{app}/...` 与 `/a/{app}/...` 静态服务与内容交付协议、`app.yaml` manifest 解析校验（`internal/manifest`）、`/api/{app}/schema`、记录存储（file / OSS）与记录 CRUD API、薄 JS SDK（`__sdk.js`）与标准视图页面（`__views/{view}`）、`testdata/class-manager` 样例与端到端测试、`Dockerfile`、FC + 私有桶 + CDN 部署。
 - 依赖：Provider 只读内容来源（草稿 `codebases/<codebase>/files/`、发布快照 `applications/<app>/published/<version>/`）与 `manifest`。
 
 ## 目标契约
@@ -43,7 +43,7 @@
 
 - [x] Provider 客户端 `client_credentials` 换取身份云服务令牌（缓存与 401 重试）
 - [x] FC 3.0 函数 `qtcloud-code-runner-prod`、私有桶 `qtcloud-code-runner`、CDN 域名 `run.code.cloud.quanttide.com`、DNS CNAME、`deploy-runner.yml`
-- [ ] 线上回读：`https://run.code.cloud.quanttide.com/healthz`、`/preview/{app}/`、`/a/{app}/`、`/api/{app}/schema`
+- [x] 线上回读：`https://run.code.cloud.quanttide.com/healthz`、`/preview/class-manager/`、`/a/class-manager/`、`/api/class-manager/schema` 与记录 CRUD 全链路通过
 
 ### 后续（`v0.2.0` 候选，需用户发令）
 
