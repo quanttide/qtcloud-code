@@ -150,6 +150,131 @@ func createCodebase(t *testing.T, mux *http.ServeMux) {
 	}
 }
 
+const validAppYAML = `name: identity
+entities:
+  classes:
+    title: 班级
+    fields:
+      name: {type: string, required: true}
+views:
+  - id: classes-table
+    title: 班级列表
+    type: table
+    entity: classes
+    columns: [name]
+`
+
+func TestCodebaseFiles(t *testing.T) {
+	mux, _ := newMux(t)
+	if code := do(mux, http.MethodGet, "/codebases/identity/files", "").Code; code != http.StatusNotFound {
+		t.Fatalf("代码库不存在时列文件 = %d, want 404", code)
+	}
+	createCodebase(t, mux)
+
+	t.Run("app.yaml 校验", func(t *testing.T) {
+		bad := doRaw(mux, http.MethodPut, "/codebases/identity/files/app.yaml", "name: Bad Name\n", nil)
+		if bad.Code != http.StatusUnprocessableEntity || !strings.Contains(bad.Body.String(), "invalid_manifest") {
+			t.Fatalf("非法 app.yaml = %d %s", bad.Code, bad.Body.String())
+		}
+		if code := do(mux, http.MethodGet, "/codebases/identity/files/app.yaml", "").Code; code != http.StatusNotFound {
+			t.Fatalf("非法 app.yaml 不应写入 = %d", code)
+		}
+		ok := doRaw(mux, http.MethodPut, "/codebases/identity/files/app.yaml", validAppYAML, nil)
+		if ok.Code != http.StatusOK {
+			t.Fatalf("合法 app.yaml = %d %s", ok.Code, ok.Body.String())
+		}
+		again := doRaw(mux, http.MethodPut, "/codebases/identity/files/app.yaml", "name: [unclosed\n", nil)
+		if again.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("非法 app.yaml 覆盖 = %d %s", again.Code, again.Body.String())
+		}
+		got := do(mux, http.MethodGet, "/codebases/identity/files/app.yaml", "")
+		if got.Code != http.StatusOK || got.Body.String() != validAppYAML {
+			t.Fatalf("非法写入不应改原文件 = %d %q", got.Code, got.Body.String())
+		}
+	})
+
+	put := doRaw(mux, http.MethodPut, "/codebases/identity/files/src/main.js", "console.log(1)\n", map[string]string{"Content-Type": "text/plain"})
+	if put.Code != http.StatusOK {
+		t.Fatalf("写文件 = %d %s", put.Code, put.Body.String())
+	}
+	var f File
+	if err := json.Unmarshal(put.Body.Bytes(), &f); err != nil {
+		t.Fatalf("响应不是 File: %v", err)
+	}
+	if f.Name != "src/main.js" || f.ETag == "" || f.Size != int64(len("console.log(1)\n")) {
+		t.Fatalf("文件字段不对: %+v", f)
+	}
+
+	if code := do(mux, http.MethodPut, "/codebases/identity/files/index.html", "<h1>hi</h1>").Code; code != http.StatusOK {
+		t.Fatalf("写入口 = %d", code)
+	}
+
+	get := do(mux, http.MethodGet, "/codebases/identity/files/src/main.js", "")
+	if get.Code != http.StatusOK || get.Body.String() != "console.log(1)\n" {
+		t.Fatalf("读文件 = %d %q", get.Code, get.Body.String())
+	}
+	if get.Header().Get("ETag") == "" || get.Header().Get("Last-Modified") == "" {
+		t.Fatalf("响应头缺 ETag / Last-Modified: %v", get.Header())
+	}
+
+	list := do(mux, http.MethodGet, "/codebases/identity/files", "")
+	if list.Code != http.StatusOK {
+		t.Fatalf("列文件 = %d %s", list.Code, list.Body.String())
+	}
+	body := list.Body.String()
+	if !strings.Contains(body, `"name":"app.yaml"`) || !strings.Contains(body, `"name":"index.html"`) || !strings.Contains(body, `"name":"src/main.js"`) {
+		t.Fatalf("列文件缺项: %s", body)
+	}
+	if strings.Index(body, "app.yaml") > strings.Index(body, "index.html") {
+		t.Fatalf("文件未按 name 升序: %s", body)
+	}
+
+	conflict := doRaw(mux, http.MethodPut, "/codebases/identity/files/src/main.js", "changed", map[string]string{"If-Match": `"wrong"`})
+	if conflict.Code != http.StatusConflict || !strings.Contains(conflict.Body.String(), "etag_mismatch") {
+		t.Fatalf("If-Match 冲突 = %d %s", conflict.Code, conflict.Body.String())
+	}
+	matched := doRaw(mux, http.MethodPut, "/codebases/identity/files/src/main.js", "updated\n", map[string]string{"If-Match": `"` + f.ETag + `"`})
+	if matched.Code != http.StatusOK {
+		t.Fatalf("If-Match 匹配 = %d %s", matched.Code, matched.Body.String())
+	}
+
+	badPath := doRaw(mux, http.MethodPut, "/codebases/identity/files/a%5Cb", "x", nil)
+	if badPath.Code != http.StatusBadRequest {
+		t.Fatalf("非法路径 = %d %s", badPath.Code, badPath.Body.String())
+	}
+	traversal := doRaw(mux, http.MethodPut, "/codebases/identity/files/..%2Fescape.txt", "x", nil)
+	if traversal.Code != http.StatusBadRequest && traversal.Code != http.StatusNotFound && traversal.Code != http.StatusMovedPermanently {
+		t.Fatalf("路径穿越 = %d %s", traversal.Code, traversal.Body.String())
+	}
+
+	huge := strings.Repeat("a", maxFileBytes+1)
+	tooLarge := doRaw(mux, http.MethodPut, "/codebases/identity/files/big.txt", huge, nil)
+	if tooLarge.Code != http.StatusRequestEntityTooLarge || !strings.Contains(tooLarge.Body.String(), "payload_too_large") {
+		t.Fatalf("超大文件 = %d", tooLarge.Code)
+	}
+
+	if code := do(mux, http.MethodDelete, "/codebases/identity/files/src/main.js", "").Code; code != http.StatusNoContent {
+		t.Fatalf("删除文件 = %d", code)
+	}
+	if code := do(mux, http.MethodDelete, "/codebases/identity/files/src/main.js", "").Code; code != http.StatusNoContent {
+		t.Fatalf("重复删除 = %d, want 204", code)
+	}
+	if code := do(mux, http.MethodGet, "/codebases/identity/files/src/main.js", "").Code; code != http.StatusNotFound {
+		t.Fatalf("删除后读取 = %d, want 404", code)
+	}
+	if code := do(mux, http.MethodGet, "/codebases/identity/files/missing.txt", "").Code; code != http.StatusNotFound {
+		t.Fatalf("读取不存在文件 = %d, want 404", code)
+	}
+
+	del := do(mux, http.MethodDelete, "/codebases/identity", "")
+	if del.Code != http.StatusNoContent {
+		t.Fatalf("删代码库 = %d", del.Code)
+	}
+	if code := do(mux, http.MethodGet, "/codebases/identity/files/app.yaml", "").Code; code != http.StatusNotFound {
+		t.Fatalf("删代码库后读文件 = %d, want 404", code)
+	}
+}
+
 func TestDeliverableLifecycle(t *testing.T) {
 	mux, _ := newMux(t)
 	createCodebase(t, mux)

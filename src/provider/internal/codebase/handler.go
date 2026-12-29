@@ -21,12 +21,16 @@
 //	GET    /codebases/{codebase}/deliverables/{deliverable}/verification              读取自查结果（云上对象）
 //	PUT    /codebases/{codebase}/deliverables/{deliverable}/verification              写入自查结果（云上对象）
 //	DELETE /codebases/{codebase}/deliverables/{deliverable}/verification              删除自查结果
+//	GET    /codebases/{codebase}/files                                                列出代码库文件
+//	GET    /codebases/{codebase}/files/{path...}                                      读取代码库文件
+//	PUT    /codebases/{codebase}/files/{path...}                                      写入代码库文件（支持 If-Match，app.yaml 校验 manifest）
+//	DELETE /codebases/{codebase}/files/{path...}                                      删除代码库文件
 //	GET    /codebases/{codebase}/deliverables/{deliverable}/files                     列出文件
 //	GET    /codebases/{codebase}/deliverables/{deliverable}/files/{path...}           读取文件
 //	PUT    /codebases/{codebase}/deliverables/{deliverable}/files/{path...}           写入文件（支持 If-Match）
 //	DELETE /codebases/{codebase}/deliverables/{deliverable}/files/{path...}           删除文件
 //
-// 对象键：codebases/<代码库>.json、
+// 对象键：codebases/<代码库>.json、codebases/<代码库>/files/<路径>、
 // codebases/<代码库>/deliverables/<交付物>.json 与
 // codebases/<代码库>/deliverables/<交付物>/files/<路径>。
 // 所有业务接口须带 Authorization: Bearer <身份云服务令牌>（见 internal/auth）。
@@ -47,6 +51,7 @@ import (
 	"time"
 
 	"github.com/quanttide/qtcloud-code-provider/internal/auth"
+	"github.com/quanttide/qtcloud-code-provider/internal/manifest"
 	"github.com/quanttide/qtcloud-code-provider/internal/store"
 	"gopkg.in/yaml.v3"
 )
@@ -170,6 +175,10 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	sub.HandleFunc("GET /codebases/{codebase}", h.get)
 	sub.HandleFunc("PATCH /codebases/{codebase}", h.patch)
 	sub.HandleFunc("DELETE /codebases/{codebase}", h.delete)
+	sub.HandleFunc("GET /codebases/{codebase}/files", h.listCodebaseFiles)
+	sub.HandleFunc("GET /codebases/{codebase}/files/{path...}", h.getCodebaseFile)
+	sub.HandleFunc("PUT /codebases/{codebase}/files/{path...}", h.putCodebaseFile)
+	sub.HandleFunc("DELETE /codebases/{codebase}/files/{path...}", h.deleteCodebaseFile)
 	sub.HandleFunc("GET /codebases/{codebase}/deliverables", h.listDeliverables)
 	sub.HandleFunc("POST /codebases/{codebase}/deliverables", h.createDeliverable)
 	sub.HandleFunc("GET /codebases/{codebase}/deliverables/{deliverable}", h.getDeliverable)
@@ -207,6 +216,14 @@ func deliverableKey(codebase, deliverable string) string {
 
 func deliverablePrefix(codebase, deliverable string) string {
 	return deliverablesPrefix(codebase) + deliverable + "/"
+}
+
+func codebaseFilesPrefix(name string) string {
+	return codebasePrefix(name) + "files/"
+}
+
+func codebaseFileKey(name, path string) string {
+	return codebaseFilesPrefix(name) + path
 }
 
 func filesPrefix(codebase, deliverable string) string {
@@ -270,6 +287,38 @@ func writeError(w http.ResponseWriter, status int, code, msg string) {
 			"message": msg,
 		},
 	})
+}
+
+func (h *Handler) loadCodebaseTarget(w http.ResponseWriter, r *http.Request) (*Codebase, bool) {
+	name := r.PathValue("codebase")
+	if !validSlug(name) {
+		writeError(w, http.StatusBadRequest, "invalid_request", "代码库名称不合法")
+		return nil, false
+	}
+	cb, err := h.load(name)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "not_found", "代码库不存在")
+			return nil, false
+		}
+		writeError(w, http.StatusInternalServerError, "internal_error", "读取代码库失败: "+err.Error())
+		return nil, false
+	}
+	return cb, true
+}
+
+// touchCodebase 刷新代码库的 updated_at 并重写 metadata.json。
+func (h *Handler) touchCodebase(cb *Codebase) error {
+	cb.UpdatedAt = h.now().UTC().Format(time.RFC3339)
+	raw, err := json.MarshalIndent(cb, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := h.st.PutObject(codebaseKey(cb.Name), raw); err != nil {
+		return err
+	}
+	_ = h.syncMetadata()
+	return nil
 }
 
 func (h *Handler) load(name string) (*Codebase, error) {
@@ -1037,6 +1086,152 @@ func (h *Handler) deleteVerification(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.reopenIfSubmitted(d); err != nil {
 		writeError(w, http.StatusInternalServerError, "internal_error", "退回 draft 失败: "+err.Error())
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) listCodebaseFiles(w http.ResponseWriter, r *http.Request) {
+	cb, ok := h.loadCodebaseTarget(w, r)
+	if !ok {
+		return
+	}
+	prefix := codebaseFilesPrefix(cb.Name)
+	listing, err := h.st.ListObjects(prefix, "")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "列出文件失败: "+err.Error())
+		return
+	}
+	files := make([]File, 0, len(listing.Objects))
+	for _, obj := range listing.Objects {
+		if strings.HasSuffix(obj.Key, "/") {
+			continue
+		}
+		name := strings.TrimPrefix(obj.Key, prefix)
+		if name == "" {
+			continue
+		}
+		files = append(files, File{
+			Name:      name,
+			Size:      obj.Size,
+			ETag:      obj.ETag,
+			UpdatedAt: obj.UpdatedAt.UTC().Format(time.RFC3339),
+		})
+	}
+	sort.Slice(files, func(i, j int) bool { return files[i].Name < files[j].Name })
+	writeJSON(w, http.StatusOK, map[string]any{"files": files})
+}
+
+func (h *Handler) getCodebaseFile(w http.ResponseWriter, r *http.Request) {
+	cb, ok := h.loadCodebaseTarget(w, r)
+	if !ok {
+		return
+	}
+	path, err := cleanFilePath(r.PathValue("path"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	key := codebaseFileKey(cb.Name, path)
+	obj, err := h.st.StatObject(key)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "not_found", "文件不存在")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "internal_error", "读取文件元信息失败: "+err.Error())
+		return
+	}
+	data, err := h.st.GetObject(key)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "not_found", "文件不存在")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "internal_error", "读取文件失败: "+err.Error())
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(data)))
+	if obj.ETag != "" {
+		w.Header().Set("ETag", `"`+obj.ETag+`"`)
+	}
+	if !obj.UpdatedAt.IsZero() {
+		w.Header().Set("Last-Modified", obj.UpdatedAt.UTC().Format(http.TimeFormat))
+	}
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(data)
+}
+
+func (h *Handler) putCodebaseFile(w http.ResponseWriter, r *http.Request) {
+	cb, ok := h.loadCodebaseTarget(w, r)
+	if !ok {
+		return
+	}
+	path, err := cleanFilePath(r.PathValue("path"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxFileBytes))
+	if err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			writeError(w, http.StatusRequestEntityTooLarge, "payload_too_large", "文件正文超过 16 MiB 上限")
+			return
+		}
+		writeError(w, http.StatusBadRequest, "invalid_request", "读取请求体失败")
+		return
+	}
+	if path == "app.yaml" {
+		if _, err := manifest.Parse(body); err != nil {
+			var vErr *manifest.ValidationError
+			if errors.As(err, &vErr) {
+				writeError(w, http.StatusUnprocessableEntity, "invalid_manifest", vErr.Error())
+				return
+			}
+			writeError(w, http.StatusUnprocessableEntity, "invalid_manifest", err.Error())
+			return
+		}
+	}
+	ifMatch := strings.TrimSpace(r.Header.Get("If-Match"))
+	obj, err := h.st.PutObjectIfMatch(codebaseFileKey(cb.Name, path), body, ifMatch)
+	if err != nil {
+		if errors.Is(err, store.ErrETagMismatch) {
+			writeError(w, http.StatusConflict, "etag_mismatch", "If-Match 与当前文件 ETag 不符")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "internal_error", "写入文件失败: "+err.Error())
+		return
+	}
+	if err := h.touchCodebase(cb); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "更新代码库失败: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, File{
+		Name:      path,
+		Size:      obj.Size,
+		ETag:      obj.ETag,
+		UpdatedAt: obj.UpdatedAt.UTC().Format(time.RFC3339),
+	})
+}
+
+func (h *Handler) deleteCodebaseFile(w http.ResponseWriter, r *http.Request) {
+	cb, ok := h.loadCodebaseTarget(w, r)
+	if !ok {
+		return
+	}
+	path, err := cleanFilePath(r.PathValue("path"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	if err := h.st.DeleteObject(codebaseFileKey(cb.Name, path)); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "删除文件失败: "+err.Error())
+		return
+	}
+	if err := h.touchCodebase(cb); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "更新代码库失败: "+err.Error())
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
