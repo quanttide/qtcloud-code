@@ -130,12 +130,6 @@ variable "runner_custom_domain" {
   default     = "run.code.cloud.quanttide.com"
 }
 
-variable "runner_certificate_id" {
-  description = "runner 自定义域名 HTTPS 证书的 CAS CertId（acme.sh 签发后上传 CAS 得到）"
-  type        = string
-  default     = "29402780"
-}
-
 variable "runner_provider_base_url" {
   description = "runner 调用 Provider 内部只读接口的基址"
   type        = string

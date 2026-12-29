@@ -2,7 +2,7 @@
 
 `src/runner` 是编程云 MVP 的最小运行环境（Go）：让应用真正跑起来。当前 `v0.1.0-alpha.4` 提供静态内容服务（`/preview/{app}/...` 草稿、`/a/{app}/...` 发布快照）、`app.yaml` manifest 解析校验、记录 CRUD API 与薄 JS SDK / 标准表单表格视图（按应用隔离）。内容来自 Provider 内部只读接口；记录存本地目录或 OSS。
 
-线上：FC 3.0 函数 `qtcloud-code-runner-prod` + 自定义域名 `https://run.code.cloud.quanttide.com`（见 `manifests/terraform/runner.tf`），发布由 `.github/workflows/deploy-runner.yml` 在 `runner/*` tag 触发。
+线上：FC 3.0 函数 `qtcloud-code-runner-prod` + CDN 加速域名 `https://run.code.cloud.quanttide.com`（回源 FC HTTP 触发器，见 `manifests/terraform/runner.tf`），发布由 `.github/workflows/deploy-runner.yml` 在 `runner/*` tag 触发。
 
 ## 运行
 

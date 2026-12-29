@@ -6,8 +6,8 @@
 #   - OSS 状态桶 quanttide-terraform-state 已存在
 #   - 仓库 secrets：QTCLOUD_CODE_RUNNER_CLIENT_ID / QTCLOUD_CODE_RUNNER_CLIENT_SECRET
 #     （身份云服务账号，scope code:provider，用于 Runner 调 Provider 内部只读接口）
-#   - 域名 run.code.cloud.quanttide.com 的证书已上传 CAS，CertId 配在
-#     manifests/terraform/variables.tf 的 runner_certificate_id
+#   - 域名 run.code.cloud.quanttide.com 的 CDN 加速域名与证书（证书由 acme.sh
+#     签发后经 ~/.acme.sh/deploy-cdn-cert-code-cloud-run.sh 绑定到 CDN）
 # 所需 secrets（org 级）：ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET /
 #   ALIYUN_ACR_USERNAME / ALIYUN_ACR_PASSWORD / ALIYUN_ACR_REGISTRY
 #
@@ -133,7 +133,9 @@ jobs:
             -target=alicloud_oss_bucket.runner \
             -target=alicloud_oss_bucket_acl.runner \
             -target=module.runner \
-            -target=alicloud_fcv3_custom_domain.runner \
+            -target=alicloud_cdn_domain_new.runner \
+            -target=alicloud_cdn_domain_config.runner_no_cache \
+            -target=alicloud_cdn_domain_config.runner_https_force \
             -target=alicloud_alidns_record.runner
 
       - name: Terraform Apply
@@ -141,12 +143,22 @@ jobs:
         run: terraform apply -input=false -no-color tfplan
 
       - name: Verify healthz
+        working-directory: manifests/terraform
         run: |
-          URL="https://run.code.cloud.quanttide.com"
-          echo "qtcloud-code runner 地址：$URL"
+          URL=$(terraform output -raw runner_trigger_url)
+          echo "qtcloud-code runner 触发器：$URL"
           for i in $(seq 1 10); do
             if curl -fsS -m 30 "$URL/healthz"; then exit 0; fi
             sleep 15
           done
-          echo "✗ /healthz 无响应，函数或自定义域名未生效"
+          echo "✗ /healthz 无响应，函数未起来"
           exit 1
+
+      - name: Verify custom domain
+        run: |
+          URL="https://run.code.cloud.quanttide.com"
+          for i in $(seq 1 10); do
+            if curl -fsS -m 30 "$URL/healthz"; then exit 0; fi
+            sleep 15
+          done
+          echo "⚠ 自定义域名未就绪（首次上线需先完成 CDN 证书绑定），触发器已健康"

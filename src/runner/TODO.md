@@ -37,8 +37,13 @@
 
 - [x] 表单/表格视图协议与 `/preview|a/{app}/__sdk.js` 薄 SDK
 - [x] `testdata/` 班级管理样例（manifest + 页面）与端到端：预览建班级/登记学员/查询记录、发布后访问与持久化
-- [ ] 配置与部署：镜像与存储驱动已备（`Dockerfile`、OSS 记录存储）；FC/私有桶/访问域名与 CI 工作流待用户确认域名与资源后补（发布需用户发令）
 - [x] 闸门：`cd src/runner && gofmt -l . && go vet ./... && go test ./...`
+
+### `v0.1.0-alpha.4`：客户端凭据与部署
+
+- [x] Provider 客户端 `client_credentials` 换取身份云服务令牌（缓存与 401 重试）
+- [x] FC 3.0 函数 `qtcloud-code-runner-prod`、私有桶 `qtcloud-code-runner`、CDN 域名 `run.code.cloud.quanttide.com`、DNS CNAME、`deploy-runner.yml`
+- [ ] 线上回读：`https://run.code.cloud.quanttide.com/healthz`、`/preview/{app}/`、`/a/{app}/`、`/api/{app}/schema`
 
 ### 后续（`v0.2.0` 候选，需用户发令）
 

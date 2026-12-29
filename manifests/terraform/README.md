@@ -8,7 +8,7 @@
 | lite（只读展示） | OSS 桶 `qtcloud-code-lite` + CDN | `lite.code.cloud.quanttide.com` | `lite/*` tag |
 | studio（工作台） | OSS 桶 `qtcloud-code-studio` + CDN | `studio.code.cloud.quanttide.com` | `studio/*` tag |
 | provider（服务端） | FC 3.0 容器函数 `qtcloud-code-prod` + 私有桶 `qtcloud-code-provider` | API 网关 `/qtcloud-code` | `provider/*` tag |
-| runner（运行环境） | FC 3.0 容器函数 `qtcloud-code-runner-prod` + 私有桶 `qtcloud-code-runner` + 自定义域名 | `run.code.cloud.quanttide.com` | `runner/*` tag |
+| runner（运行环境） | FC 3.0 容器函数 `qtcloud-code-runner-prod` + 私有桶 `qtcloud-code-runner` + CDN | `run.code.cloud.quanttide.com` | `runner/*` tag |
 
 ## 远程状态
 
@@ -28,11 +28,11 @@ terraform init \
 
 ## runner 发布
 
-- 基础设施：`runner.tf`（私有桶 `qtcloud-code-runner`、FC 函数 `qtcloud-code-runner-prod`、自定义域名 `run.code.cloud.quanttide.com`、DNS CNAME）
+- 基础设施：`runner.tf`（私有桶 `qtcloud-code-runner`、FC 函数 `qtcloud-code-runner-prod`、CDN 加速域名 `run.code.cloud.quanttide.com` 回源到 FC HTTP 触发器、DNS CNAME）
+- 入口：FC 自定义域名要求域名备案到阿里云账号（`InvalidICPLicense`），当前 quanttide.com 不满足；改用 CDN 回源 FC 触发器域名，源站 Host 指向触发器（`fcapp.run`），CDN 缓存统一关（`path_based_ttl_set` `ttl=0`）避免草稿/记录响应滞留
 - 构建上传：`.github/workflows/deploy-runner.yml`（推送 tag `runner/*` 触发 → go vet/test → 构建镜像推 ACR → terraform apply -target → 回读 `/healthz`）
 - 环境变量：`QTCLOUD_CODE_STORE_DRIVER=oss`、`QTCLOUD_CODE_STORE_PATH=qtcloud-code-runner`、`QTCLOUD_CODE_OSS_*`、`QTCLOUD_CODE_PROVIDER_BASE_URL=https://api.quanttide.com/qtcloud-code`、`QTCLOUD_CODE_AUTH_CLIENT_ID/SECRET`（服务账号，scope `code:provider`，按 `client_credentials` 换短期令牌；由 workflow 从仓库 secrets `QTCLOUD_CODE_RUNNER_CLIENT_ID` / `_SECRET` 注入）
-- 自定义域名：FC CNAME 指向 `1516128880017737.cn-hangzhou.fc.aliyuncs.com`；HTTPS 证书由 acme.sh 单域名签发后上传 CAS，`runner_certificate_id` 引用 CertId（私钥不进 tfstate）
-- 证书续期：`~/.acme.sh/run.code.cloud.quanttide.com_ecc`；重新签发后 `aliyun cas UploadUserCertificate` 上传得新 CertId，更新 `variables.tf` 的 `runner_certificate_id` 并再次 apply
+- 证书：acme.sh 单域名证书（`~/.acme.sh/run.code.cloud.quanttide.com_ecc`），续期绑定脚本 `~/.acme.sh/deploy-cdn-cert-code-cloud-run.sh` 调 `SetCdnDomainSSLCertificate` 绑定 CDN
 
 ## API 网关路由（手工维护，不在 terraform state）
 
@@ -52,7 +52,7 @@ terraform init \
 - `code.cloud.quanttide.com`：复用 `*.cloud.quanttide.com` 泛域名证书
 - `lite.code.cloud.quanttide.com`：四层子域，acme.sh 单域名证书，续期绑定脚本 `~/.acme.sh/deploy-cdn-cert-code-cloud-lite.sh`
 - `studio.code.cloud.quanttide.com`：四层子域，acme.sh 单域名证书，续期绑定脚本 `~/.acme.sh/deploy-cdn-cert-code-cloud-studio.sh`
-- `run.code.cloud.quanttide.com`：四层子域，acme.sh 单域名证书（`~/.acme.sh/run.code.cloud.quanttide.com_ecc`），上传 CAS 后由 FC 自定义域名按 `certificate_id` 引用
+- `run.code.cloud.quanttide.com`：四层子域，acme.sh 单域名证书（`~/.acme.sh/run.code.cloud.quanttide.com_ecc`），续期绑定脚本 `~/.acme.sh/deploy-cdn-cert-code-cloud-run.sh`
 
 ## 首次上线说明
 

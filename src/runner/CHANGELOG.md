@@ -5,7 +5,7 @@
 ### Added
 
 - Provider 客户端支持 OAuth 2.0 `client_credentials`：`QTCLOUD_CODE_AUTH_CLIENT_ID` / `_CLIENT_SECRET` / `_AUTH_TOKEN_URL`（缺省由 `QTCLOUD_CODE_AUTH_ISSUER` 推导 `/oauth/token`）换取 15 分钟身份云服务令牌（scope `code:provider`），内存缓存并在过期前 30 秒续换；上游 `401` 时丢弃缓存重试一次；未配置客户端凭据时回退 `QTCLOUD_CODE_PROVIDER_TOKEN`
-- 部署资源：`manifests/terraform/runner.tf`（私有 OSS 桶 `qtcloud-code-runner` 记录存储、FC 3.0 函数 `qtcloud-code-runner-prod`、自定义域名 `run.code.cloud.quanttide.com` 与 HTTPS 证书、DNS CNAME）与 `.github/workflows/deploy-runner.yml`（`runner/*` tag 触发）
+- 部署资源：`manifests/terraform/runner.tf`（私有 OSS 桶 `qtcloud-code-runner` 记录存储、FC 3.0 函数 `qtcloud-code-runner-prod`、CDN 加速域名 `run.code.cloud.quanttide.com` 回源 FC HTTP 触发器并关闭缓存、DNS CNAME）与 `.github/workflows/deploy-runner.yml`（`runner/*` tag 触发）
 
 ### Changed
 
