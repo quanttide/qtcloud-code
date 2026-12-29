@@ -12,8 +12,8 @@
 | 端 | 版本字段 | 最新 tag | 已有技术能力 |
 | :-- | :-- | :-- | :-- |
 | provider | 无常驻版本文件（CHANGELOG 定版） | `provider/v0.1.0-alpha.9` | `codebase` 与代码库文件直挂、`applications`、`run` / `publish`、内部只读内容接口、assistant `codebase` 上下文、身份云服务 JWT、file/OSS 存储；`QTCLOUD_CODE_RUNNER_BASE_URL` 指向 `https://run.code.cloud.quanttide.com`；旧 `codebase → deliverable → files` 面冻结 |
-| lite | 无版本字段（CHANGELOG 定版 `0.1.0-alpha.10`） | `lite/v0.1.0-alpha.8`（新版本未发 tag） | 应用工作台：应用列表、创建（含首条需求）、详情（对话写回 + Runner iframe 预览 + 发布链接）、身份云登录 |
-| studio | `pubspec.yaml` = `0.1.0-alpha.4` | `studio/v0.1.0-alpha.3`（新版本未发 tag） | 侧边导航「预览」「架构」、身份云登录、架构图、应用级预览（`preview_url` iframe + 状态/访问链接） |
+| lite | 无版本字段（CHANGELOG 定版 `0.1.0-alpha.10`） | `lite/v0.1.0-alpha.10` | 应用工作台：应用列表、创建（含首条需求）、详情（对话写回 + Runner iframe 预览 + 发布链接）、身份云登录；已部署并回读 |
+| studio | `pubspec.yaml` = `0.1.0-alpha.4` | `studio/v0.1.0-alpha.4` | 侧边导航「预览」「架构」、身份云登录、架构图、应用级预览（`preview_url` iframe + 状态/访问链接）；已部署并回读 |
 | cli | `Cargo.toml` = `0.4.0-alpha.5` | `cli/v0.4.0-alpha.2`（新版本未发 tag） | `app create/list/pull/push/validate/run/publish`；audit / review / reflect / assess / scaffold / refactor / contract |
 | site | 无版本字段（CHANGELOG 定版 `0.1.0-alpha.2`） | `site/v0.1.0-alpha.2` | 三核心功能与底层说明介绍页（Lite / CLI / 文档入口）；已部署并线上回读 |
 | runner | 无版本字段（CHANGELOG 定版） | `runner/v0.1.0-alpha.4` | 静态服务、manifest 校验、`/api/{app}/schema`、记录存储（file/OSS）与 CRUD、薄 SDK 与标准视图、class-manager 端到端、client_credentials 服务令牌；已部署到 FC + 私有桶 + CDN 域名 `run.code.cloud.quanttide.com` |

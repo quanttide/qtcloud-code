@@ -4,7 +4,7 @@
 
 ## 当前基线
 
-- 版本：`pubspec.yaml` = `0.1.0-alpha.4`；最新 tag 仍为 `studio/v0.1.0-alpha.3`（新 tag/发布按发布动作处理）。
+- 版本：`pubspec.yaml` = `0.1.0-alpha.4`；最新 tag `studio/v0.1.0-alpha.4`（已部署并线上回读）。
 - 已有：`StudioShell` 侧边导航（「预览」「架构」）、身份云登录 `AuthApi`、`HttpCodeClient`（`GET /applications`、`GET /applications/{app}`）、应用级预览页（Runner `preview_url` iframe + 状态/访问链接 + 新窗口入口）、架构页与测试。
 
 ## 目标契约与页面
@@ -26,7 +26,7 @@
 ### 发布与收口
 
 - [ ] 文档 `docs/dev-guide/studio.md`、`docs/api-references/studio.md` 与实现对齐
-- [ ] CHANGELOG 定版；tag 触发 `release-studio.yml`（发布需用户发令）
+- [x] CHANGELOG 定版；tag 触发 `release-studio.yml` 并线上回读（`studio/v0.1.0-alpha.4`）
 
 ## 阻塞缺陷（Studio 侧）
 

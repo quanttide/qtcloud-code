@@ -4,7 +4,7 @@
 
 ## 当前基线
 
-- 版本：无版本字段（CHANGELOG 定版 `0.1.0-alpha.10`）；最新 tag 仍为 `lite/v0.1.0-alpha.8`（新 tag/发布按发布动作处理）。
+- 版本：无版本字段（CHANGELOG 定版 `0.1.0-alpha.10`）；最新 tag `lite/v0.1.0-alpha.10`（已部署并线上回读）。
 - 已有：应用列表、创建应用（含首条需求）、应用详情（对话与写回 + Runner 多文件预览 iframe + 发布与链接复制）、身份云登录、连接配置（仅服务地址）；旧「助手 / 代码」页已下线。
 - 目标面：应用列表 → 应用详情（对话 + 预览 + 发布）。
 
@@ -33,7 +33,7 @@
 
 ### 发布与收口
 
-- [ ] CHANGELOG 定版；tag 触发 `deploy-lite.yml` 并线上回读
+- [x] CHANGELOG 定版；tag 触发 `deploy-lite.yml` 并线上回读（`lite/v0.1.0-alpha.10`）
 - [ ] 文档 `docs/dev-guide/lite.md`、`docs/api-references/lite.md` 与实现对齐
 
 ## 阻塞缺陷（Lite 侧）

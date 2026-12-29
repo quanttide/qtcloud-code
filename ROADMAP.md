@@ -41,8 +41,8 @@ MVP 明确不做：独立低代码编辑器、组件市场、工作流引擎、�
 当前只有预发布 alpha，尚无正式版：
 
 - provider `0.1.0-alpha.9`（代码库文件、应用、`run`/`publish`、assistant `codebase` 上下文；已部署）
-- lite `0.1.0-alpha.10`（应用工作台：列表/创建/详情；最新 tag 仍为 `lite/v0.1.0-alpha.8`）
-- studio `0.1.0-alpha.4`（侧边导航「预览」「架构」、身份云登录与应用级预览；最新 tag 仍为 `studio/v0.1.0-alpha.3`）
+- lite `0.1.0-alpha.10`（应用工作台：列表/创建/详情；已部署并回读 `lite/v0.1.0-alpha.10`）
+- studio `0.1.0-alpha.4`（侧边导航「预览」「架构」、身份云登录与应用级预览；已部署并回读 `studio/v0.1.0-alpha.4`）
 - cli `0.4.0-alpha.5`（含 `app` 命令组；最新 tag 仍为 `cli/v0.4.0-alpha.2`）
 - site `0.1.0-alpha.2`（三核心功能介绍页已部署：`site/v0.1.0-alpha.2`）
 - runner `0.1.0-alpha.4`（静态服务、manifest、记录 API、SDK/视图、端到端；已部署到 `run.code.cloud.quanttide.com`，`class-manager` 已跑通预览/发布与记录读写）
