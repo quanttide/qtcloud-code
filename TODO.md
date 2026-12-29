@@ -11,7 +11,7 @@
 
 | 端 | 版本字段 | 最新 tag | 已有技术能力 |
 | :-- | :-- | :-- | :-- |
-| provider | 无常驻版本文件（CHANGELOG 定版） | `provider/v0.1.0-alpha.5` | `codebase → deliverable → files`、`contract`、`verification`、提交闸门、assistant 会话、身份云服务 JWT、file/OSS 存储 |
+| provider | 无常驻版本文件（CHANGELOG 定版） | `provider/v0.1.0-alpha.6` | `codebase` 与代码库文件直挂、`applications`、`run` / `publish`、内部只读内容接口、assistant `codebase` 上下文、身份云服务 JWT、file/OSS 存储；旧 `codebase → deliverable → files` 面冻结 |
 | lite | 无版本字段 | `lite/v0.1.0-alpha.8` | 「助手 / 代码」两页、身份云登录、assistant SSE 与写回、单文件 HTML iframe 预览 |
 | studio | `pubspec.yaml` = `0.1.0-alpha.3` | `studio/v0.1.0-alpha.3` | 侧边导航「预览」「架构」、身份云登录、架构图 |
 | cli | `Cargo.toml` = `0.4.0-alpha.2` | `cli/v0.4.0-alpha.2` | audit / review / reflect / assess / scaffold / refactor / contract |
@@ -19,6 +19,8 @@
 | runner | 未建立 | 无 | 无代码，仅有规划文档 |
 
 线上事实：provider、lite、studio、site 已有预发布部署链路（`deploy-provider.yml`、`deploy-lite.yml`、`release-studio.yml`、`deploy-site.yml`）；runner 尚未建仓/建桶/建域名。
+
+provider `v0.1.0-alpha.6` 已部署并回读：`/healthz` 200、旧路由返回鉴权 401；新增路由（`/applications*`、`/codebases/{codebase}/files*`、`/internal/*` 与 assistant `codebase/*`）在共享 API 网关尚未登记，回网关 `I404NF`（需用户发令做网关变更）。
 
 ## 1. 目标架构与契约归属
 

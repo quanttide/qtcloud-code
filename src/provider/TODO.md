@@ -36,6 +36,7 @@
 - [ ] 发布依赖检查与异常错误码补测（`422 invalid_manifest`、`400 invalid_request`、`409 etag_mismatch`、`413`、`502`）
 - [ ] `APIDOC`：`docs/api-references/provider.md` 与实现对齐（目标面从「待实现」改为已实现）
 - [ ] CHANGELOG 定版；tag 触发 `deploy-provider.yml` 并线上回读
+- [ ] 网关登记新增路由（`/applications*`、`/codebases/{codebase}/files*`、`/internal/*`、assistant `codebase/*`）并线上回读为鉴权 401（需用户发令做生产网关变更；alpha.6 已部署但新路由网关未通）
 
 ### 验收后清理（另立批次，MVP 验收后执行）
 
