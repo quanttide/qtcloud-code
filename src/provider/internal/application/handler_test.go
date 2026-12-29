@@ -288,6 +288,29 @@ func TestApplicationRunAndPublish(t *testing.T) {
 	}
 }
 
+func TestApplicationWithoutRunnerBase(t *testing.T) {
+	st, err := store.NewFile(t.TempDir())
+	if err != nil {
+		t.Fatalf("store: %v", err)
+	}
+	a, token := authtest.New(t)
+	appHandler := NewHandler(st, a, Config{})
+	mux := http.NewServeMux()
+	appHandler.Register(mux)
+	env := &testEnv{t: t, mux: mux, st: st, bearer: token, app: appHandler}
+	if code := env.do(http.MethodPost, "/applications", `{"name":"class-manager","title":"班级管理"}`).Code; code != http.StatusCreated {
+		t.Fatalf("创建应用 = %d", code)
+	}
+	env.putFile("class-manager", "app.yaml", validAppYAML)
+	env.putFile("class-manager", "index.html", "<h1>hi</h1>")
+	for _, action := range []string{"run", "publish"} {
+		rec := env.do(http.MethodPost, "/applications/class-manager/"+action, "")
+		if rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), "upstream_unavailable") {
+			t.Fatalf("%s 未配置 Runner = %d %s", action, rec.Code, rec.Body.String())
+		}
+	}
+}
+
 func TestApplicationRunRunnerUnavailable(t *testing.T) {
 	env := newEnv(t, http.StatusInternalServerError)
 	if code := env.do(http.MethodPost, "/applications", `{"name":"class-manager","title":"班级管理"}`).Code; code != http.StatusCreated {

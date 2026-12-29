@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.0-alpha.7] - 2026-12-29
+
+### Changed
+
+- 验收加固：补充错误码测试（`422 invalid_manifest`、`400 invalid_request`、`409 etag_mismatch`、`413 payload_too_large`、`502 upstream_unavailable`，含未配置 `QTCLOUD_CODE_RUNNER_BASE_URL` 时 `run` / `publish` 回 `502`）
+- 文档与实现对齐：`docs/api-references/provider.md`、`docs/dev-guide/provider.md`、`README.md` 标记 MVP 目标面已实现；网关新路由清单记入 `manifests/terraform/README.md`
+
 ## [0.1.0-alpha.6] - 2026-12-29
 
 ### Added
