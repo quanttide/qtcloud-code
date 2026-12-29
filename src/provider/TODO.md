@@ -15,6 +15,7 @@
 - **运行/发布**：`POST /applications/{app}/run` 返回 Runner 预览地址；`POST /applications/{app}/publish` 冻结绑定代码库当前草稿到 `applications/<app>/published/<version>/`，更新发布指针，返回 `{app, version, url, published_at}`。
 - **发布前检查**：`app.yaml` 合法且 `name` 与应用一致；入口 `index.html` 存在；入口引用的相对路径资源存在（文本匹配，不执行脚本）。
 - **assistant**：请求体 `{message, codebase}`；`GET .../codebase/changes?codebase=`；`POST .../codebase/apply`（`{codebase}`）；同步 `codebases/<codebase>/files/`。
+- **Runner 内容来源**：Provider 提供内部只读内容接口（服务令牌鉴权），供 Runner 按应用读取绑定代码库草稿、发布快照与 `manifest`；凭据只留 Provider。
 - **配置**：新增 `QTCLOUD_CODE_RUNNER_BASE_URL`；未配置 `QTCLOUD_PI_BASE_URL` 时 assistant 不启用。
 
 ## 预发布任务
@@ -24,6 +25,7 @@
 - [ ] `/codebases/{codebase}/files` 直挂文件路由与 handler（列表/读/写/删，`If-Match`、16 MiB、元文件不特殊处理）
 - [ ] `applications` 集合与 CRUD、缺省同名 codebase 绑定、`manifest` 解析与 `422 invalid_manifest`
 - [ ] `run` / `publish` 动作实现与 `QTCLOUD_CODE_RUNNER_BASE_URL` 配置；publish 快照冻结、版本递增、发布指针更新
+- [ ] 内部只读内容接口（供 Runner 读取绑定代码库草稿、发布快照与 `manifest`，服务令牌鉴权）
 - [ ] 发布前静态依赖检查（入口存在、入口引用的相对路径资源存在）
 - [ ] assistant 会话与写回改 `codebase` 上下文（`codebase/changes`、`codebase/apply`，同步路径 `codebases/<codebase>/files/`）
 - [ ] 测试：新增/修改 handler 单测与端到端（代码库文件、applications、assistant 写回、run/publish、鉴权矩阵、路径安全、发布后草稿隔离）；旧面测试保留至验收后

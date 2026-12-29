@@ -51,10 +51,21 @@ MVP 明确不做：独立低代码编辑器、组件市场、工作流引擎、�
 
 | 正式版（建议） | 业务结果（发版后真实发生的变化） | 谁因此少做什么 | 业务验收（可客观观察） |
 | :-- | :-- | :-- | :-- |
-| **`v0.1.0`**（provider / runner / lite / studio / site 同号；cli 沿 `v0.4.0` 线） | **MVP 成立**：用户提出「做一个班级管理应用」，AI 生成可管理班级、登记学员、查询记录的应用，并能发布给真实用户使用 | 用户不再手工写代码、配置数据层或自己找托管；AI 生成后即有可运行、可发布的结果 | 集成/端到端测试全绿；真实浏览器完成创建 → 修改 → 预览 → 发布 → 另一浏览器访问并持久化记录；发布链接不暴露内部数据 |
+| **`v0.1.0`** | **MVP 成立**：用户提出「做一个班级管理应用」，AI 生成可管理班级、登记学员、查询记录的应用，并能发布给真实用户使用 | 用户不再手工写代码、配置数据层或自己找托管；AI 生成后即有可运行、可发布的结果 | 集成/端到端测试全绿；真实浏览器完成创建 → 修改 → 预览 → 发布 → 另一浏览器访问并持久化记录；发布链接不暴露内部数据 |
 | **`v0.2.0`**（需发令） | **应用可持续演进**：代码库正本、发布版本历史与回退等后续能力（候选：Gitea 作为代码库正本方案 B）；破坏性契约变更集中处理 | 用户可回退版本、跨会话持续修改而不担心覆盖；维护者不必长期维护两套兼容面 | MVP 验收后另行定义，不提前承诺 |
 
-> 正式号与预发布版本不是一一绑定：`v0.1.0` 由 provider/runner 的 `v0.1.0-alpha.6`、`v0.1.0-alpha.1` 起与 lite/cli/studio/site 的对应 alpha 版本共同支撑；技术能力上线但验收场景未跑通时不切正式号。
+### 各端正式版（细则见各端 ROADMAP）
+
+| 端 | 支撑 `v0.1.0` 的正式版 | 后续正式版 | 规划 |
+| :-- | :-- | :-- | :-- |
+| provider | `provider/v0.1.0` | `provider/v0.2.0` | [src/provider/ROADMAP.md](src/provider/ROADMAP.md) |
+| runner | `runner/v0.1.0` | `runner/v0.2.0` | [src/runner/ROADMAP.md](src/runner/ROADMAP.md) |
+| lite | `lite/v0.1.0` | `lite/v0.2.0` | [src/lite/ROADMAP.md](src/lite/ROADMAP.md) |
+| studio | `studio/v0.1.0` | `studio/v0.2.0` | [src/studio/ROADMAP.md](src/studio/ROADMAP.md) |
+| cli | `cli/v0.4.0` | `cli/v0.5.0` | [src/cli/ROADMAP.md](src/cli/ROADMAP.md) |
+| site | `site/v0.1.0` | `site/v0.2.0` | [src/site/ROADMAP.md](src/site/ROADMAP.md) |
+
+> 各端正式版业务职责、边界与验收详情以各端 ROADMAP 为准；本文件只保留总序列与准入。正式号与预发布版本不是一一绑定：`v0.1.0` 由各端对应 alpha 版本累积，技术能力上线但验收场景未跑通时不切正式号。
 
 ## 5. 正式版准入（业务 + 承诺两方面）
 
